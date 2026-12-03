@@ -1,0 +1,13 @@
+{
+  "name": "silkbound-telegram-game",
+  "version": "0.5.0",
+  "description": "Silkbound — Telegram Mini App game where a spider weaves a Verlet-physics web and catches insects",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

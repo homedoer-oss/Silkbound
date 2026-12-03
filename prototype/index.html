@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Silkbound — Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="icon" type="image/png" href="assets/ui/app-icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div class="game-frame" id="gameFrame">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Top HUD -->
+      <header class="hud-top">
+        <div class="hud-stat">
+          <span class="hud-label" data-i18n="hud_score">SCORE</span>
+          <div class="score-row">
+            <span id="scoreVal" class="hud-value">0</span>
+            <span id="comboBadge" class="combo-badge hidden">x2</span>
+          </div>
+        </div>
+
+        <div class="hud-silk">
+          <div class="silk-header">
+            <span id="waveText" class="hud-label wave-label" data-i18n="hud_wave_init">WAVE 1 · 0/6</span>
+            <span id="silkText" class="silk-pct">100%</span>
+          </div>
+          <div class="silk-bar-bg">
+            <div id="silkBarFill" class="silk-bar-fill"></div>
+          </div>
+        </div>
+
+        <div class="hud-stat right">
+          <span class="hud-label" data-i18n="hud_lives">LIVES</span>
+          <span id="heartsVal" class="hearts-row" data-i18n-aria="hud_lives_aria" aria-label="Lives">♥♥♥</span>
+        </div>
+      </header>
+
+      <!-- Dynamic hint / status pill -->
+      <div id="hintPill" class="hint-pill" data-i18n="hud_hint_default">
+        Drag between anchor points to weave a web
+      </div>
+
+      <!-- Boss HP Bar (visible on Boss waves) -->
+      <div id="bossHud" class="boss-hud hidden">
+        <div class="boss-hud-header">
+          <span class="boss-name" data-i18n="boss_name_upper">👑 GIANT HORNET</span>
+          <span id="bossHpText" class="boss-hp-text">3 / 3</span>
+        </div>
+        <div class="boss-bar-bg">
+          <div id="bossBarFill" class="boss-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Controls -->
+      <footer class="hud-bottom">
+        <div class="tool-group" role="radiogroup" data-i18n-aria="tools_aria" aria-label="Web tools">
+          <button class="tool-btn active" data-tool="sticky" id="btnSticky" data-i18n-title="tool_sticky_title" title="Sticky thread — catches insects">
+            <span class="tool-dot sticky-dot"></span>
+            <span class="tool-name" data-i18n="tool_sticky">Sticky</span>
+          </button>
+          <button class="tool-btn" data-tool="elastic" id="btnElastic" data-i18n-title="tool_elastic_title" title="Elastic thread — stops heavy beetles">
+            <span class="tool-dot elastic-dot"></span>
+            <span class="tool-name" data-i18n="tool_elastic">Elastic</span>
+          </button>
+          <button class="tool-btn" data-tool="cut" id="btnCut" data-i18n-title="tool_cut_title" title="Scissors — cut a thread">
+            <span class="tool-icon">✂</span>
+            <span class="tool-name" data-i18n="tool_cut">Cut</span>
+          </button>
+        </div>
+
+        <div class="action-group">
+          <button class="icon-btn" id="btnLeaderboard" data-i18n-title="btn_leaderboard_title" data-i18n-aria="btn_leaderboard_aria" title="Leaderboard" aria-label="Leaderboard">🏆</button>
+          <button class="icon-btn" id="btnSettingsHud" data-i18n-title="btn_settings_title" data-i18n-aria="btn_settings_aria" title="Settings" aria-label="Settings">⚙️</button>
+          <button class="icon-btn" id="btnReset" data-i18n-title="btn_reset_title" data-i18n-aria="btn_reset_aria" title="Change spider / New game" aria-label="Menu">↻</button>
+        </div>
+      </footer>
+
+      <!-- Achievement Unlocked Toast -->
+      <div id="achieveToast" class="achieve-toast hidden" role="status" aria-live="polite">
+        <span class="achieve-icon">🏆</span>
+        <div class="achieve-body">
+          <span class="achieve-label" data-i18n="achieve_label">NEW SPECIES UNLOCKED!</span>
+          <strong id="achieveName" class="achieve-name">Jumping Spider</strong>
+        </div>
+      </div>
+
+      <!-- Start Overlay -->
+      <div id="startOverlay" class="overlay">
+        <div class="overlay-card start-card">
+          <button id="btnSettingsStart" class="settings-corner-btn" type="button" data-i18n-title="btn_settings_title" data-i18n-aria="btn_settings_aria" title="Settings" aria-label="Settings">⚙️</button>
+          <button id="btnLang" class="lang-btn" type="button" data-i18n-title="lang_btn_title" title="Change language">
+            <span id="langBtnFlag">🇬🇧</span>
+            <span id="langBtnCode">EN</span>
+          </button>
+          <div class="logo-spider"><img src="assets/ui/app-icon.webp" alt="Silkbound" width="84" height="84" /></div>
+          <h1>Silkbound</h1>
+          <p class="subtitle" id="startSubtitle" data-i18n="start_subtitle">Telegram Mini App · v0.6</p>
+          <div class="meta-pills-row">
+            <div id="bestScorePill" class="best-pill hidden"><span data-i18n="meta_best">Best:</span> <strong id="bestScoreStart">0</strong></div>
+            <div id="chitinPill" class="chitin-pill"><img class="chitin-icon" src="assets/ui/item-chitin-crystal.webp" alt="" /> <span data-i18n="meta_chitin">Chitin:</span> <strong id="chitinVal">0</strong></div>
+          </div>
+
+          <!-- Offline Cocoons Banner (shown when cocoons accumulated while away) -->
+          <div id="offlineBanner" class="offline-banner hidden">
+            <div class="offline-info">
+              <strong id="offlineTitle" data-i18n="offline_title_default">🕸️ Offline catch: 0 cocoons</strong>
+              <span id="offlineSub" data-i18n="offline_sub_default">Your web kept hunting while you were away</span>
+            </div>
+            <button id="btnClaimOffline" class="claim-btn" data-i18n="offline_claim_btn">Claim</button>
+          </div>
+
+          <div class="spider-picker-label" data-i18n="spider_picker_label">Choose your spider (unlock more via achievements)</div>
+          <div id="spiderPicker" class="spider-picker" role="radiogroup" data-i18n-aria="spider_picker_aria" aria-label="Spider species"></div>
+          <div id="speciesDetail" class="species-detail"></div>
+
+          <div class="start-actions">
+            <div class="start-row-2">
+              <button id="btnStart" class="primary-btn" data-i18n="btn_start_endless">Endless Mode</button>
+              <button id="btnCampaign" class="campaign-btn" data-i18n="btn_campaign">🧩 Campaign</button>
+            </div>
+            <button id="btnDaily" class="daily-btn">
+              <span class="daily-title" data-i18n="btn_daily_title">⚡ Daily Challenge (60s)</span>
+              <span id="dailyMeta" class="daily-meta" data-i18n="daily_loading">Loading modifier...</span>
+            </button>
+            <div class="start-row-2">
+              <button id="btnNestUpgrade" class="nest-btn">
+                <span id="nestUpgradeText">🏠 Nest · 50 <img class="chitin-icon" src="assets/ui/item-chitin-crystal.webp" alt="" /></span>
+              </button>
+              <button id="btnShop" class="shop-btn" data-i18n="btn_shop">🎨 Web Skins</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Overlay -->
+      <div id="settingsOverlay" class="overlay hidden">
+        <div class="overlay-card start-card settings-card">
+          <div class="wave-badge" data-i18n="settings_badge">SETTINGS</div>
+          <h2 data-i18n="settings_title">⚙️ Settings</h2>
+
+          <div class="settings-body">
+            <!-- Audio & Haptics -->
+            <div class="settings-section">
+              <div class="settings-section-title" data-i18n="settings_section_audio">Audio &amp; Haptics</div>
+              <label class="setting-row">
+                <span class="setting-label">🔊 <span data-i18n="settings_sfx">Sound Effects</span></span>
+                <input type="checkbox" id="toggleSfx" class="toggle-input" checked />
+                <span class="toggle-track"></span>
+              </label>
+              <label class="setting-row">
+                <span class="setting-label">🎵 <span data-i18n="settings_ambient">Biome Ambient</span></span>
+                <input type="checkbox" id="toggleAmbient" class="toggle-input" checked />
+                <span class="toggle-track"></span>
+              </label>
+              <label class="setting-row">
+                <span class="setting-label">📳 <span data-i18n="settings_haptic">Vibration (Haptics)</span></span>
+                <input type="checkbox" id="toggleHaptic" class="toggle-input" checked />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+
+            <!-- Language -->
+            <div class="settings-section">
+              <div class="settings-section-title" data-i18n="settings_section_lang">Language</div>
+              <button type="button" id="btnSettingsLang" class="setting-action-row">
+                <span class="setting-label">🌐 <span data-i18n="settings_lang_btn">App Language</span></span>
+                <span class="setting-value" id="settingsLangVal">🇬🇧 English ›</span>
+              </button>
+            </div>
+
+            <!-- Invite Friends / Referral Link -->
+            <div class="settings-section">
+              <div class="settings-section-title" data-i18n="settings_section_referral">Invite Friends</div>
+              <div class="referral-card">
+                <p class="referral-desc" data-i18n="settings_referral_desc">Share your personal link and invite friends to Silkbound!</p>
+                <div class="referral-link-preview" id="referralLinkPreview">https://t.me/silkbound_bot</div>
+                <div class="referral-actions">
+                  <button type="button" id="btnCopyRef" class="secondary-btn ref-btn" data-i18n="settings_referral_copy">📋 Copy Link</button>
+                  <button type="button" id="btnShareRef" class="primary-btn ref-btn" data-i18n="settings_referral_share">✈️ Share</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Partner Links -->
+            <div class="settings-section">
+              <div class="settings-section-title" data-i18n="settings_section_partners">Partner Links</div>
+              <div id="partnerLinksList" class="partner-list"></div>
+            </div>
+          </div>
+
+          <button id="btnCloseSettings" class="primary-btn" data-i18n="btn_close">Close</button>
+        </div>
+      </div>
+
+      <!-- Language Picker Overlay -->
+      <div id="langOverlay" class="overlay hidden">
+        <div class="overlay-card start-card">
+          <div class="wave-badge" data-i18n="lang_badge">LANGUAGE</div>
+          <h2 data-i18n="lang_title">🌐 Choose Language</h2>
+          <p class="subtitle" data-i18n="lang_subtitle">Auto-detected from Telegram · You can switch anytime</p>
+          <div id="langList" class="lang-grid"></div>
+          <button id="btnCloseLang" class="secondary-btn" data-i18n="btn_back">Back</button>
+        </div>
+      </div>
+
+      <!-- Web Skins Shop Overlay -->
+      <div id="shopOverlay" class="overlay hidden">
+        <div class="overlay-card start-card">
+          <div class="wave-badge" data-i18n="shop_badge">WEB COSMETICS</div>
+          <h2 data-i18n="shop_title">🎨 Web Skins</h2>
+          <p class="subtitle" data-i18n-html="shop_subtitle_html">Unlock thread styles with Chitin (<img class="chitin-icon" src="assets/ui/item-chitin-crystal.webp" alt="" />) or Telegram Stars (⭐)</p>
+          <div id="shopList" class="shop-list"></div>
+          <button id="btnCloseShop" class="secondary-btn" data-i18n="btn_back">Back</button>
+        </div>
+      </div>
+
+      <!-- Campaign Level Select Overlay (Spider-Web Progression Map) -->
+      <div id="campaignOverlay" class="overlay hidden">
+        <div class="overlay-card start-card campaign-map-card">
+          <div class="campaign-header-row">
+            <div class="wave-badge" data-i18n="campaign_badge">CAMPAIGN · 4 BIOMES</div>
+            <div id="campaignProgressPill" class="campaign-progress-pill">0 / 8 ⭐</div>
+          </div>
+          <h2 data-i18n="campaign_title">🕸️ Web of Levels</h2>
+          <p class="subtitle" data-i18n="campaign_subtitle">Follow the spiral web from the attic to the heart of the neon arena</p>
+
+          <div id="campaignWebMap" class="campaign-web-map" data-i18n-aria="campaign_map_aria" aria-label="Spider-web level progression map">
+            <svg id="campaignWebSvg" class="campaign-web-svg" viewBox="0 0 340 300" preserveAspectRatio="xMidYMid meet"></svg>
+            <div id="campaignWebNodes" class="campaign-web-nodes"></div>
+            <div id="campaignSpiderToken" class="campaign-spider-token" aria-hidden="true"></div>
+          </div>
+
+          <div id="campaignDetail" class="campaign-detail"></div>
+
+          <div class="campaign-footer-actions">
+            <button id="btnCloseCampaign" class="secondary-btn" data-i18n="btn_back">Back</button>
+            <button id="btnPlaySelectedLevel" class="primary-btn" data-i18n="btn_play">▶ Play</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Campaign Victory Overlay -->
+      <div id="victoryOverlay" class="overlay hidden">
+        <div class="overlay-card">
+          <div class="logo-spider">🌟</div>
+          <div class="wave-badge" id="victoryLevelBadge">LEVEL 1 CLEARED</div>
+          <h2 data-i18n="victory_title">Victory!</h2>
+          <p class="subtitle" id="victoryDesc" data-i18n="victory_desc_default">Puzzle solved</p>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="hud-label" data-i18n="hud_score">SCORE</span>
+              <strong id="victoryScore">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="hud-label" data-i18n="victory_reward_label">REWARD</span>
+              <strong id="victoryReward" style="color:#c8ff62">+40 <img class="chitin-icon" src="assets/ui/item-chitin-crystal.webp" alt="" /></strong>
+            </div>
+          </div>
+          <div class="gameover-actions">
+            <button id="btnNextLevel" class="primary-btn" data-i18n="btn_next_level">Next Level</button>
+            <button id="btnVictoryMenu" class="secondary-btn" data-i18n="btn_victory_menu">Level Map</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wave Clear / Evolution Upgrade Overlay -->
+      <div id="upgradeOverlay" class="overlay hidden">
+        <div class="overlay-card">
+          <div class="wave-badge" id="upgradeWaveBadge">WAVE 1 CLEARED</div>
+          <h2 data-i18n="upgrade_title">Spider Evolution</h2>
+          <p class="subtitle" data-i18n="upgrade_subtitle">Choose 1 upgrade before the next wave</p>
+          <div id="upgradeChoices" class="upgrade-list"></div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="gameOverOverlay" class="overlay hidden">
+        <div class="overlay-card">
+          <div class="logo-spider">🕸️</div>
+          <h2 data-i18n="gameover_title">Hunt Complete</h2>
+          <p class="subtitle" id="gameOverReason" data-i18n="gameover_reason_default">The spider ran out of strength</p>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="hud-label" data-i18n="hud_score">SCORE</span>
+              <strong id="finalScore">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="hud-label" data-i18n="stat_best">BEST</span>
+              <strong id="finalBest">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="hud-label" data-i18n="stat_wave">WAVE</span>
+              <strong id="finalWave">1</strong>
+            </div>
+            <div class="stat-box">
+              <span class="hud-label" data-i18n="stat_caught">CAUGHT</span>
+              <strong id="finalCaught">0</strong>
+            </div>
+          </div>
+          <div class="gameover-actions">
+            <button id="btnSaveCard" class="daily-btn" style="padding:10px 14px">
+              <span class="daily-title" data-i18n="btn_save_card">📸 Web Share Card (PNG for Telegram)</span>
+            </button>
+            <button id="btnOpenLeaderboard" class="secondary-btn" data-i18n="btn_open_leaderboard">🏆 Leaderboard</button>
+            <button id="btnShare" class="secondary-btn" data-i18n="btn_share_text">Share Result</button>
+            <button id="btnPlayAgain" class="primary-btn" data-i18n="btn_play_again">Play Again</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Leaderboard Overlay -->
+      <div id="leaderboardOverlay" class="overlay hidden">
+        <div class="overlay-card start-card">
+          <div class="wave-badge" id="lbPeriodBadge">WEEKLY LEADERBOARD</div>
+          <h2 data-i18n="lb_title">🏆 Leaderboard</h2>
+          <div class="lb-tabs" role="tablist" data-i18n-aria="lb_tabs_aria" aria-label="Leaderboard period">
+            <button class="lb-tab active" data-scope="weekly" data-i18n="lb_tab_weekly">📅 Week</button>
+            <button class="lb-tab" data-scope="daily" data-i18n="lb_tab_daily">⚡ Today</button>
+            <button class="lb-tab" data-scope="allTime" data-i18n="lb_tab_alltime">🏆 All Time</button>
+          </div>
+          <p class="subtitle" id="leaderboardStatus" data-i18n="lb_loading">Loading leaderboard...</p>
+          <div id="leaderboardList" class="leaderboard-list"></div>
+          <button id="btnCloseLeaderboard" class="primary-btn" data-i18n="btn_close">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Secrets & environment
+.env
+.env.local
+.env.*.local
+
+# Dependencies
+node_modules/
+
+# Runtime data & logs
+server/data/
+*.log
+
+# Raw unoptimized source art (optimized .webp assets live in prototype/assets/)
+art-src/
+
+# Python & OS junk
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+dist/
