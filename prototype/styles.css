@@ -2638,3 +2638,699 @@ button.skin-price:active,
 .spider-card.boss-spider.locked .sp-dot { filter: grayscale(0.55) brightness(0.75); }
 .spider-card.boss-spider.locked.buyable { opacity: 1; border-style: solid; border-color: rgba(255, 215, 94, 0.6); }
 .spider-card.boss-spider.locked.buyable .sp-dot { filter: none; }
+
+/* ======================================================================
+   Start screen (v3): decluttered visual hierarchy, Campaign primary CTA,
+   unobstructed hero art, zero vertical scroll on 375x740 - 430x840.
+   ====================================================================== */
+.active-spider-banner .sp-dot {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  flex: 0 0 auto;
+  border-radius: 0;
+  box-shadow: none !important;
+  background-color: transparent !important;
+  background-position: center !important;
+  background-size: contain !important;
+  background-repeat: no-repeat !important;
+}
+.active-spider-banner .sp-dot.sp-orb { background-image: url('assets/sprites/spider-garden-orb-weaver.webp') !important; }
+.active-spider-banner .sp-dot.sp-jumper { background-image: url('assets/sprites/spider-jumping.webp') !important; }
+.active-spider-banner .sp-dot.sp-widow { background-image: url('assets/sprites/spider-black-widow.webp') !important; }
+.active-spider-banner .sp-dot.sp-golden { background-image: url('assets/sprites/spider-golden-orb-weaver.webp') !important; }
+.active-spider-banner .sp-dot.sp-volt { background-image: url('assets/sprites/spider-volt.webp') !important; }
+.active-spider-banner .sp-dot.sp-tarantula { background-image: url('assets/sprites/spider-royal-tarantula.webp') !important; }
+
+/* Spider web hero artwork positioned cleanly in the upper zone above the logo */
+#startOverlay .start-screen::before {
+  height: 52%;
+  background:
+    linear-gradient(180deg, rgba(6, 10, 22, 0.42) 0%, rgba(6, 10, 22, 0.08) 28%, rgba(10, 15, 30, 0.55) 74%, var(--bg-bottom) 100%),
+    radial-gradient(circle at 50% 44%, rgba(6, 10, 22, 0) 36%, rgba(9, 14, 28, 0.62) 86%),
+    url('assets/ui/start-hero.webp') center 40% / cover no-repeat;
+}
+
+/* 1.1 Top Bar */
+.home-top-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+}
+
+#startOverlay .settings-corner-btn,
+#startOverlay .lang-btn {
+  position: static;
+  top: auto;
+  left: auto;
+  right: auto;
+  height: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(9, 14, 28, 0.64);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+#startOverlay .settings-corner-btn {
+  width: 36px;
+  padding: 0;
+}
+
+#startOverlay .lang-btn {
+  padding: 0 10px;
+}
+
+.status-capsule {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 3px 4px 3px 11px;
+  gap: 7px;
+  border-radius: 999px;
+  background: rgba(9, 14, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.capsule-chitin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #e2ffab;
+  line-height: 1;
+}
+
+.capsule-chitin .chitin-icon {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  vertical-align: middle;
+}
+
+.capsule-invite-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(126, 245, 196, 0.28), rgba(110, 231, 255, 0.24));
+  color: #a9ffe0;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.capsule-invite-btn:hover {
+  background: linear-gradient(135deg, rgba(126, 245, 196, 0.4), rgba(110, 231, 255, 0.34));
+}
+
+.capsule-invite-btn:active {
+  transform: scale(0.94);
+}
+
+/* 1.2 Hero Zone: keeps spider silhouette clear, places logo cleanly below */
+#startOverlay .start-hero {
+  flex: 1 1 auto;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 0 10px;
+}
+
+.hero-art-spacer {
+  flex: 1 1 auto;
+  min-height: 64px;
+}
+
+#startOverlay .hero-logo {
+  font-size: clamp(32px, 9.5vw, 42px);
+  font-weight: 900;
+  line-height: 1;
+  margin: 0;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #ffffff 15%, #c5e3ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 3px 14px rgba(5, 8, 18, 0.92));
+}
+
+/* Home Main Content Stack */
+.home-stack {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 1.3 Primary CTA: Campaign Card */
+.campaign-cta-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px 12px;
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(36, 46, 86, 0.96) 0%, rgba(22, 28, 56, 0.98) 58%, rgba(28, 22, 54, 0.98) 100%);
+  border: 1.5px solid rgba(124, 196, 255, 0.5);
+  box-shadow: 0 10px 28px rgba(4, 8, 20, 0.55), 0 0 22px rgba(124, 196, 255, 0.14);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.12s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.campaign-cta-card:active {
+  transform: scale(0.985);
+}
+
+.campaign-cta-card.is-boss {
+  background: linear-gradient(155deg, rgba(64, 24, 58, 0.96) 0%, rgba(30, 18, 48, 0.98) 60%, rgba(22, 16, 40, 0.98) 100%);
+  border-color: rgba(255, 196, 92, 0.62);
+  box-shadow: 0 10px 28px rgba(14, 4, 18, 0.6), 0 0 24px rgba(255, 180, 76, 0.18);
+}
+
+.campaign-cta-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.campaign-cta-title {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  line-height: 1.1;
+}
+
+.campaign-maps-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #dcebff;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.campaign-maps-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.campaign-maps-btn:active {
+  transform: scale(0.94);
+}
+
+.campaign-maps-btn .ic {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  color: #9ed2ff;
+}
+
+.campaign-cta-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: -2px;
+}
+
+.campaign-cta-progress {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #b7d4fa;
+  font-variant-numeric: tabular-nums;
+}
+
+.campaign-boss-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 196, 86, 0.18);
+  border: 1px solid rgba(255, 196, 86, 0.55);
+  color: #ffe08a;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.campaign-boss-badge.hidden {
+  display: none;
+}
+
+.campaign-boss-badge .ic {
+  width: 12px;
+  height: 12px;
+  margin: 0;
+}
+
+/* 8-segment Campaign Progress Tracker */
+.campaign-segments {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr) 1.35fr;
+  gap: 5px;
+  align-items: center;
+  padding: 2px 0;
+}
+
+.campaign-seg {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.campaign-seg.done {
+  background: linear-gradient(90deg, #6be8b8, #78d8ff);
+  box-shadow: 0 0 8px rgba(120, 224, 210, 0.35);
+}
+
+.campaign-seg.current {
+  background: linear-gradient(90deg, #8bd4ff, #e6f6ff);
+  box-shadow: 0 0 10px rgba(140, 214, 255, 0.75);
+  animation: campaignSegPulse 1.7s ease-in-out infinite;
+}
+
+.campaign-seg.boss {
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(255, 209, 102, 0.14);
+  border: 1px solid rgba(255, 209, 102, 0.35);
+}
+
+.campaign-seg.boss.done {
+  background: linear-gradient(135deg, #f6c453, #ff9f43);
+  border-color: rgba(255, 232, 160, 0.8);
+}
+
+.campaign-seg.boss.current {
+  background: linear-gradient(135deg, rgba(255, 209, 102, 0.35), rgba(255, 110, 150, 0.32));
+  border-color: #ffd166;
+  box-shadow: 0 0 12px rgba(255, 209, 102, 0.65);
+}
+
+.seg-boss-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-size: 10px;
+}
+
+.seg-boss-icon .ic {
+  width: 11px;
+  height: 11px;
+  margin: 0;
+  color: #ffd166;
+}
+
+.campaign-seg.boss.done .seg-boss-icon .ic {
+  color: #241404;
+}
+
+@keyframes campaignSegPulse {
+  0%, 100% { opacity: 0.82; box-shadow: 0 0 6px rgba(140, 214, 255, 0.55); }
+  50% { opacity: 1; box-shadow: 0 0 14px rgba(140, 214, 255, 0.95); }
+}
+
+.campaign-cta-play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #7cc4ff 0%, #9ff2dc 100%);
+  color: #071321;
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  box-shadow: 0 6px 18px rgba(124, 196, 255, 0.3);
+}
+
+.campaign-cta-card.is-boss .campaign-cta-play {
+  background: linear-gradient(135deg, #ffd166 0%, #ff9b54 100%);
+  color: #1c0f04;
+  box-shadow: 0 6px 18px rgba(255, 180, 76, 0.34);
+}
+
+.campaign-cta-play .ic {
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+}
+
+/* 1.4 Compact Active Spider Selector Banner */
+.active-spider-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px 8px 9px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--text-main);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.active-spider-banner:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.active-spider-banner:active {
+  transform: scale(0.985);
+}
+
+.active-spider-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.active-spider-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: #f2f7ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.active-spider-perk {
+  font-size: 11px;
+  font-weight: 600;
+  color: #93c9e8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.active-spider-count {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 800;
+  color: #9cb4da;
+  font-variant-numeric: tabular-nums;
+  padding-left: 4px;
+}
+
+/* 1.5 Dynamic Offline Catch Bar (single line + smooth collapse on claim) */
+#startOverlay .offline-banner {
+  flex: 0 0 auto;
+  margin-bottom: 0;
+  padding: 7px 9px 7px 11px;
+  border-radius: 13px;
+  background: rgba(126, 245, 196, 0.1);
+  border: 1px solid rgba(126, 245, 196, 0.34);
+  max-height: 60px;
+  overflow: hidden;
+  transition: opacity 0.24s ease, max-height 0.24s ease, padding 0.24s ease, margin 0.24s ease, transform 0.24s ease;
+}
+
+#startOverlay .offline-banner.is-claiming {
+  opacity: 0;
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  margin-top: -8px;
+  border-width: 0;
+  transform: scale(0.96);
+  pointer-events: none;
+}
+
+.offline-info-inline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.offline-info-inline .offline-icon {
+  flex: 0 0 auto;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.offline-info-inline strong {
+  color: #c2ffe5;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#startOverlay .claim-btn {
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 11.5px;
+}
+
+/* 1.6 Secondary Game Modes (calm 2-column cards) */
+.secondary-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 11px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-main);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.mode-card:hover {
+  background: rgba(255, 255, 255, 0.075);
+}
+
+.mode-card:active {
+  transform: scale(0.975);
+}
+
+.mode-card-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #eef4ff;
+}
+
+.mode-card-title .ic {
+  width: 13px;
+  height: 13px;
+  margin: 1px 0 0;
+  flex: 0 0 auto;
+}
+
+.mode-card-sub {
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mode-card-daily .mode-card-sub {
+  color: #dfc88e;
+}
+
+/* 1.7 Bottom Progression Actions (Nest + Shop) */
+.bottom-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.bottom-action-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 10px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.045);
+  color: #d7e3f9;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.bottom-action-btn:hover {
+  background: rgba(255, 255, 255, 0.085);
+}
+
+.bottom-action-btn:active {
+  transform: scale(0.97);
+}
+
+.bottom-action-btn.is-max {
+  color: #a6b7d4;
+}
+
+.bottom-action-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bottom-action-inner .ic {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+
+.notif-dot {
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff5272;
+  box-shadow: 0 0 8px rgba(255, 82, 114, 0.85);
+}
+
+.notif-dot.hidden {
+  display: none;
+}
+
+/* Bottom Sheet style for Spiders & Achievements modal */
+.overlay-sheet {
+  align-items: flex-end;
+  padding: calc(16px + var(--safe-top)) 0 0;
+}
+
+.overlay-sheet .sheet-card {
+  max-width: 460px;
+  border-radius: 22px 22px 0 0;
+  border-bottom: 0;
+  padding: 12px 16px calc(16px + var(--safe-bottom));
+  max-height: 86vh;
+}
+
+.sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  margin: 0 auto 10px;
+}
+
+/* Settings footer metadata (Build version + Supporter badge) */
+.settings-footer-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.settings-build-version {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.03em;
+}
+
+/* Short screens: tighten vertical spacing so everything stays above the fold */
+@media (max-height: 680px) {
+  #startOverlay .start-hero {
+    min-height: 90px;
+    padding-bottom: 8px;
+  }
+
+  .hero-art-spacer {
+    min-height: 48px;
+  }
+
+  .home-stack {
+    gap: 6px;
+  }
+
+  .campaign-cta-card {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+
+  .campaign-cta-play {
+    padding: 9px 12px;
+    font-size: 13.5px;
+  }
+
+  .active-spider-banner {
+    padding: 6px 10px 6px 8px;
+  }
+
+  .active-spider-banner .sp-dot {
+    width: 32px;
+    height: 32px;
+  }
+
+  .mode-card {
+    padding: 9px 10px;
+  }
+
+  .bottom-action-btn {
+    padding: 8px 8px;
+  }
+}

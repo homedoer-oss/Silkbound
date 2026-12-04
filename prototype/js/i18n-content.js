@@ -499,4 +499,181 @@
     spiders_badge: 'ARAIGNÉES', spiders_title: '🕷️ Vos araignées', spiders_more: 'Toutes les araignées',
     spiders_sec_basic: 'Araignées de départ', spiders_sec_achieve: 'Succès et chitine', spiders_sec_boss: 'Araignées boss · Telegram Stars'
   });
+
+  // Home Screen redesign (v3) strings across all supported locales
+  I.extend('en', {
+    home_campaign_title: 'Campaign',
+    home_campaign_maps: 'Maps',
+    home_campaign_progress: 'Map {map} · Round {round}/8',
+    home_campaign_final_boss: 'Final Boss',
+    home_campaign_play_round: 'Play Round {round}',
+    home_endless_best: 'Best: {score}',
+    home_daily_title: 'Daily Challenge',
+    home_daily_tag: '60s · {mod}',
+    mod_short_windy: '+20% score',
+    mod_short_fireflies: 'more fireflies',
+    mod_short_beetles: '+30% score',
+    mod_short_turbo: '+25% silk',
+    home_offline_short: 'Offline catch: +{chitin} chitin',
+    home_nest_lvl: 'Nest · Lv.{lvl}',
+    home_nest_max: 'Nest · MAX',
+    home_nest_need_hint: 'Need {cost} 🪲 for Nest Lv.{next}',
+    home_shop_short: 'Shop',
+    spiders_modal_title: '🕷️ Spiders & Achievements',
+    settings_build_version: 'Silkbound · v0.6'
+  });
+
+  I.extend('uk', {
+    home_campaign_title: 'Кампанія',
+    home_campaign_maps: 'Мапи',
+    home_campaign_progress: 'Мапа {map} · Раунд {round}/8',
+    home_campaign_final_boss: 'Фінальний бос',
+    home_campaign_play_round: 'Грати раунд {round}',
+    home_endless_best: 'Рекорд: {score}',
+    home_daily_title: 'Щоденне випробування',
+    home_daily_tag: '60с · {mod}',
+    mod_short_windy: '+20% очок',
+    mod_short_fireflies: 'більше світлячків',
+    mod_short_beetles: '+30% очок',
+    mod_short_turbo: '+25% шовку',
+    home_offline_short: 'Офлайн-улов: +{chitin} хітину',
+    home_nest_lvl: 'Гніздо · Рів.{lvl}',
+    home_nest_max: 'Гніздо · МАКС',
+    home_nest_need_hint: 'Потрібно {cost} 🪲 для Гнізда рів.{next}',
+    home_shop_short: 'Магазин',
+    spiders_modal_title: '🕷️ Павуки та досягнення',
+    settings_build_version: 'Silkbound · v0.6'
+  });
+
+  I.extend('es', {
+    home_campaign_title: 'Campaña',
+    home_campaign_maps: 'Mapas',
+    home_campaign_progress: 'Mapa {map} · Ronda {round}/8',
+    home_campaign_final_boss: 'Jefe final',
+    home_campaign_play_round: 'Jugar ronda {round}',
+    home_endless_best: 'Récord: {score}',
+    home_daily_title: 'Desafío diario',
+    home_daily_tag: '60s · {mod}',
+    mod_short_windy: '+20% puntos',
+    mod_short_fireflies: 'más luciérnagas',
+    mod_short_beetles: '+30% puntos',
+    mod_short_turbo: '+25% seda',
+    home_offline_short: 'Captura offline: +{chitin} quitina',
+    home_nest_lvl: 'Nido · Nv.{lvl}',
+    home_nest_max: 'Nido · MÁX',
+    home_nest_need_hint: 'Necesitas {cost} 🪲 para Nido Nv.{next}',
+    home_shop_short: 'Tienda',
+    spiders_modal_title: '🕷️ Arañas y logros',
+    settings_build_version: 'Silkbound · v0.6'
+  });
+
+  I.extend('pt', {
+    home_campaign_title: 'Campanha',
+    home_campaign_maps: 'Mapas',
+    home_campaign_progress: 'Mapa {map} · Rodada {round}/8',
+    home_campaign_final_boss: 'Chefe final',
+    home_campaign_play_round: 'Jogar rodada {round}',
+    home_endless_best: 'Recorde: {score}',
+    home_daily_title: 'Desafio diário',
+    home_daily_tag: '60s · {mod}',
+    mod_short_windy: '+20% pontos',
+    mod_short_fireflies: 'mais vagalumes',
+    mod_short_beetles: '+30% pontos',
+    mod_short_turbo: '+25% seda',
+    home_offline_short: 'Captura offline: +{chitin} quitina',
+    home_nest_lvl: 'Ninho · Nv.{lvl}',
+    home_nest_max: 'Ninho · MÁX',
+    home_nest_need_hint: 'Precisa de {cost} 🪲 para Ninho Nv.{next}',
+    home_shop_short: 'Loja',
+    spiders_modal_title: '🕷️ Aranhas e conquistas',
+    settings_build_version: 'Silkbound · v0.6'
+  });
+
+  I.extend('de', {
+    home_campaign_title: 'Kampagne',
+    home_campaign_maps: 'Karten',
+    home_campaign_progress: 'Karte {map} · Runde {round}/8',
+    home_campaign_final_boss: 'Endboss',
+    home_campaign_play_round: 'Runde {round} spielen',
+    home_endless_best: 'Rekord: {score}',
+    home_daily_title: 'Tages-Challenge',
+    home_daily_tag: '60s · {mod}',
+    mod_short_windy: '+20% Punkte',
+    mod_short_fireflies: 'mehr Glühwürmchen',
+    mod_short_beetles: '+30% Punkte',
+    mod_short_turbo: '+25% Seide',
+    home_offline_short: 'Offline-Fang: +{chitin} Chitin',
+    home_nest_lvl: 'Nest · St.{lvl}',
+    home_nest_max: 'Nest · MAX',
+    home_nest_need_hint: 'Braucht {cost} 🪲 für Nest St.{next}',
+    home_shop_short: 'Shop',
+    spiders_modal_title: '🕷️ Spinnen & Erfolge',
+    settings_build_version: 'Silkbound · v0.6'
+  });
+
+  I.extend('tr', {
+    home_campaign_title: 'Sefer',
+    home_campaign_maps: 'Haritalar',
+    home_campaign_progress: 'Harita {map} · Tur {round}/8',
+    home_campaign_final_boss: 'Son Boss',
+    home_campaign_play_round: 'Tur {round} Oyna',
+    home_endless_best: 'Rekor: {score}',
+    home_daily_title: 'Günlük Mücadele',
+    home_daily_tag: '60sn · {mod}',
+    mod_short_windy: '+%20 puan',
+    mod_short_fireflies: 'daha çok ateşböceği',
+    mod_short_beetles: '+%30 puan',
+    mod_short_turbo: '+%25 ipek',
+    home_offline_short: 'Çevrimdışı av: +{chitin} kitin',
+    home_nest_lvl: 'Yuva · Sv.{lvl}',
+    home_nest_max: 'Yuva · MAKS',
+    home_nest_need_hint: 'Yuva Sv.{next} için {cost} 🪲 gerekli',
+    home_shop_short: 'Mağaza',
+    spiders_modal_title: '🕷️ Örümcekler ve Başarımlar',
+    settings_build_version: 'Silkbound · v0.6'
+  });
+
+  I.extend('id', {
+    home_campaign_title: 'Kampanye',
+    home_campaign_maps: 'Peta',
+    home_campaign_progress: 'Peta {map} · Ronde {round}/8',
+    home_campaign_final_boss: 'Bos Akhir',
+    home_campaign_play_round: 'Main Ronde {round}',
+    home_endless_best: 'Rekor: {score}',
+    home_daily_title: 'Tantangan Harian',
+    home_daily_tag: '60d · {mod}',
+    mod_short_windy: '+20% skor',
+    mod_short_fireflies: 'lebih banyak kunang-kunang',
+    mod_short_beetles: '+30% skor',
+    mod_short_turbo: '+25% sutra',
+    home_offline_short: 'Tangkapan offline: +{chitin} kitin',
+    home_nest_lvl: 'Sarang · Lv.{lvl}',
+    home_nest_max: 'Sarang · MAKS',
+    home_nest_need_hint: 'Perlu {cost} 🪲 untuk Sarang Lv.{next}',
+    home_shop_short: 'Toko',
+    spiders_modal_title: '🕷️ Laba-laba & Pencapaian',
+    settings_build_version: 'Silkbound · v0.6'
+  });
+
+  I.extend('fr', {
+    home_campaign_title: 'Campagne',
+    home_campaign_maps: 'Cartes',
+    home_campaign_progress: 'Carte {map} · Manche {round}/8',
+    home_campaign_final_boss: 'Boss final',
+    home_campaign_play_round: 'Jouer manche {round}',
+    home_endless_best: 'Record : {score}',
+    home_daily_title: 'Défi quotidien',
+    home_daily_tag: '60s · {mod}',
+    mod_short_windy: '+20% points',
+    mod_short_fireflies: 'plus de lucioles',
+    mod_short_beetles: '+30% points',
+    mod_short_turbo: '+25% soie',
+    home_offline_short: 'Capture hors ligne : +{chitin} chitine',
+    home_nest_lvl: 'Nid · Niv.{lvl}',
+    home_nest_max: 'Nid · MAX',
+    home_nest_need_hint: 'Il faut {cost} 🪲 pour Nid Niv.{next}',
+    home_shop_short: 'Boutique',
+    spiders_modal_title: '🕷️ Araignées et succès',
+    settings_build_version: 'Silkbound · v0.6'
+  });
 })();

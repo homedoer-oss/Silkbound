@@ -90,50 +90,94 @@
       <!-- Start Overlay -->
       <div id="startOverlay" class="overlay">
         <div class="overlay-card start-card start-screen">
-          <button id="btnSettingsStart" class="settings-corner-btn" type="button" data-i18n-title="btn_settings_title" data-i18n-aria="btn_settings_aria" title="Settings" aria-label="Settings">⚙️</button>
-          <button id="btnLang" class="lang-btn" type="button" data-i18n-title="lang_btn_title" title="Change language">
-            <span id="langBtnFlag">🌐</span>
-            <span id="langBtnCode">EN</span>
-          </button>
-          <!-- Hero: the logo art is the darkened background behind the title -->
-          <div class="start-hero">
-            <h1>Silkbound</h1>
-            <p class="subtitle" id="startSubtitle" data-i18n="start_subtitle">Telegram Mini App · v0.6</p>
-            <div class="meta-pills-row">
-              <div id="bestScorePill" class="best-pill hidden"><span data-i18n="meta_best">Best:</span> <strong id="bestScoreStart">0</strong></div>
-              <div id="supporterPill" class="supporter-pill hidden" data-i18n="supporter_badge">👑 Supporter</div>
-              <button id="btnInvite" class="invite-pill" type="button"><span id="btnInviteLabel">👥 Invite +100 🪲</span></button>
-              <div id="chitinPill" class="chitin-pill"><img class="chitin-icon" src="assets/ui/item-chitin-crystal.webp" alt="" /> <span data-i18n="meta_chitin">Chitin:</span> <strong id="chitinVal">0</strong></div>
-            </div>
-          </div>
+          <!-- 1.1 Top Bar -->
+          <div class="home-top-bar">
+            <button id="btnSettingsStart" class="top-icon-btn settings-corner-btn" type="button" data-i18n-title="btn_settings_title" data-i18n-aria="btn_settings_aria" title="Settings" aria-label="Settings">⚙️</button>
 
-          <!-- Offline Cocoons Banner (shown when cocoons accumulated while away) -->
-          <div id="offlineBanner" class="offline-banner hidden">
-            <div class="offline-info">
-              <strong id="offlineTitle" data-i18n="offline_title_default">🕸️ Offline catch: 0 cocoons</strong>
-              <span id="offlineSub" data-i18n="offline_sub_default">Your web kept hunting while you were away</span>
-            </div>
-            <button id="btnClaimOffline" class="claim-btn" data-i18n="offline_claim_btn">Claim</button>
-          </div>
-
-          <div class="spider-picker-label" data-i18n="spider_picker_label">Choose your spider (unlock more via achievements)</div>
-          <div id="spiderPicker" class="spider-picker" role="radiogroup" data-i18n-aria="spider_picker_aria" aria-label="Spider species"></div>
-          <div id="speciesDetail" class="species-detail"></div>
-
-          <div class="start-actions">
-            <div class="start-row-2">
-              <button id="btnStart" class="primary-btn" data-i18n="btn_start_endless">Endless Mode</button>
-              <button id="btnCampaign" class="campaign-btn" data-i18n="btn_campaign">🧩 Campaign</button>
-            </div>
-            <button id="btnDaily" class="daily-btn">
-              <span class="daily-title" data-i18n="btn_daily_title">⚡ Daily Challenge (60s)</span>
-              <span id="dailyMeta" class="daily-meta" data-i18n="daily_loading">Loading modifier...</span>
-            </button>
-            <div class="start-row-2">
-              <button id="btnNestUpgrade" class="nest-btn">
-                <span id="nestUpgradeText">🏠 Nest · 50 <img class="chitin-icon" src="assets/ui/item-chitin-crystal.webp" alt="" /></span>
+            <div class="status-capsule">
+              <div id="chitinPill" class="capsule-chitin">
+                <img class="chitin-icon" src="assets/ui/item-chitin-crystal.webp" alt="" />
+                <strong id="chitinVal">0</strong>
+              </div>
+              <button id="btnInvite" class="capsule-invite-btn" type="button" data-i18n-title="settings_section_referral" title="Invite Friends">
+                <span id="btnInviteLabel">+100</span>
               </button>
-              <button id="btnShop" class="shop-btn" data-i18n="btn_shop">🎨 Web Skins</button>
+            </div>
+
+            <button id="btnLang" class="top-icon-btn lang-btn" type="button" data-i18n-title="lang_btn_title" title="Change language">
+              <span id="langBtnFlag">🌐</span>
+              <span id="langBtnCode">EN</span>
+            </button>
+          </div>
+
+          <!-- 1.2 Hero Zone (Spider art sits cleanly above the logo) -->
+          <div class="start-hero">
+            <div class="hero-art-spacer" aria-hidden="true"></div>
+            <h1 class="hero-logo">Silkbound</h1>
+          </div>
+
+          <!-- Home Main Stack -->
+          <div class="home-stack">
+            <!-- 1.3 Primary CTA: Campaign -->
+            <div id="campaignCard" class="campaign-cta-card" role="button" tabindex="0">
+              <div class="campaign-cta-head">
+                <span class="campaign-cta-title" data-i18n="home_campaign_title">Campaign</span>
+                <button id="btnCampaignMaps" class="campaign-maps-btn" type="button">
+                  <span>🧩</span>
+                  <span data-i18n="home_campaign_maps">Maps</span>
+                </button>
+              </div>
+              <div class="campaign-cta-meta">
+                <span id="campaignProgressText" class="campaign-cta-progress">Map 1 · Round 1/8</span>
+                <span id="campaignBossBadge" class="campaign-boss-badge hidden">👑 <span data-i18n="home_campaign_final_boss">Final Boss</span></span>
+              </div>
+              <div id="campaignSegments" class="campaign-segments" aria-hidden="true"></div>
+              <div class="campaign-cta-play">
+                <span id="campaignPlayLabel">▶ Play Round 1</span>
+              </div>
+            </div>
+
+            <!-- 1.4 Compact Active Spider Selector -->
+            <button id="activeSpiderBanner" class="active-spider-banner" type="button">
+              <span id="activeSpiderDot" class="sp-dot sp-orb"></span>
+              <div class="active-spider-info">
+                <span id="activeSpiderName" class="active-spider-name">Garden Orb-Weaver</span>
+                <span id="activeSpiderPerk" class="active-spider-perk">+18% silk</span>
+              </div>
+              <span id="activeSpiderCount" class="active-spider-count">1/17 ›</span>
+            </button>
+
+            <!-- 1.5 Dynamic Offline Catch Banner (shown only when reward > 0) -->
+            <div id="offlineBanner" class="offline-banner hidden">
+              <div class="offline-info-inline">
+                <span class="offline-icon">🕸️</span>
+                <strong id="offlineTitle">Offline catch: +0 chitin</strong>
+              </div>
+              <button id="btnClaimOffline" class="claim-btn" type="button" data-i18n="offline_claim_btn">Claim</button>
+            </div>
+
+            <!-- 1.6 Secondary Game Modes -->
+            <div class="secondary-modes">
+              <button id="btnStart" class="mode-card" type="button">
+                <span class="mode-card-title" data-i18n="btn_start_endless">Endless Mode</span>
+                <span id="endlessBestMeta" class="mode-card-sub">Best: 0</span>
+              </button>
+              <button id="btnDaily" class="mode-card mode-card-daily" type="button">
+                <span class="mode-card-title">⚡ <span data-i18n="home_daily_title">Daily Challenge</span></span>
+                <span id="dailyMeta" class="mode-card-sub" data-i18n="daily_loading">60s · ...</span>
+              </button>
+            </div>
+
+            <!-- 1.7 Bottom Progression Actions -->
+            <div class="bottom-actions">
+              <button id="btnNestUpgrade" class="bottom-action-btn" type="button">
+                <span class="bottom-action-inner">🏠 <span id="nestUpgradeText">Nest · Lv.0</span></span>
+                <span id="nestBadgeDot" class="notif-dot hidden" aria-hidden="true"></span>
+              </button>
+              <button id="btnShop" class="bottom-action-btn" type="button">
+                <span class="bottom-action-inner">🎨 <span data-i18n="home_shop_short">Shop</span></span>
+                <span id="shopBadgeDot" class="notif-dot hidden" aria-hidden="true"></span>
+              </button>
             </div>
           </div>
         </div>
@@ -193,6 +237,12 @@
               <div class="settings-section-title" data-i18n="settings_section_partners">Partner Links</div>
               <div id="partnerLinksList" class="partner-list"></div>
             </div>
+
+            <!-- Build Version & Supporter Badge -->
+            <div class="settings-footer-meta">
+              <div id="supporterPill" class="supporter-pill hidden" data-i18n="supporter_badge">👑 Supporter</div>
+              <span class="settings-build-version" data-i18n="settings_build_version">Silkbound · v0.6</span>
+            </div>
           </div>
 
           <button id="btnCloseSettings" class="primary-btn" data-i18n="btn_close">Close</button>
@@ -222,10 +272,11 @@
       </div>
 
       <!-- Spiders screen: every spider (achievements, chitin, boss spiders for Stars) -->
-      <div id="spidersOverlay" class="overlay hidden">
-        <div class="overlay-card start-card spiders-card">
+      <div id="spidersOverlay" class="overlay overlay-sheet hidden">
+        <div class="overlay-card start-card spiders-card sheet-card">
+          <div class="sheet-handle" aria-hidden="true"></div>
           <div class="wave-badge" data-i18n="spiders_badge">SPIDERS</div>
-          <h2 data-i18n="spiders_title">🕷️ Your Spiders</h2>
+          <h2 data-i18n="spiders_modal_title">🕷️ Spiders &amp; Achievements</h2>
           <div id="spidersList" class="shop-list spiders-list"></div>
           <div id="spidersDetail" class="species-detail"></div>
           <button id="btnCloseSpiders" class="secondary-btn" data-i18n="btn_back">Back</button>

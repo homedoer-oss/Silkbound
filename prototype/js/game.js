@@ -2,6 +2,7 @@
 (function (global) {
   const { dist } = global.WebMath;
   const t = (key, vars) => (global.I18n ? global.I18n.t(key, vars) : key);
+  const formatSpaceNum = (n) => String(Math.floor(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
   const INSECT_SPECS = {
     fly: {
@@ -998,11 +999,23 @@
       this.gameOverOverlayEl = document.getElementById('gameOverOverlay');
       this.bestScorePillEl = document.getElementById('bestScorePill');
       this.bestScoreStartEl = document.getElementById('bestScoreStart');
+      this.endlessBestMetaEl = document.getElementById('endlessBestMeta');
       this.bossHudEl = document.getElementById('bossHud');
       this.bossHpTextEl = document.getElementById('bossHpText');
       this.bossBarFillEl = document.getElementById('bossBarFill');
       this.spiderPickerEl = document.getElementById('spiderPicker');
       this.speciesDetailEl = document.getElementById('speciesDetail');
+      this.activeSpiderBannerEl = document.getElementById('activeSpiderBanner');
+      this.activeSpiderDotEl = document.getElementById('activeSpiderDot');
+      this.activeSpiderNameEl = document.getElementById('activeSpiderName');
+      this.activeSpiderPerkEl = document.getElementById('activeSpiderPerk');
+      this.activeSpiderCountEl = document.getElementById('activeSpiderCount');
+      this.campaignCardEl = document.getElementById('campaignCard');
+      this.btnCampaignMapsEl = document.getElementById('btnCampaignMaps');
+      this.campaignProgressTextEl = document.getElementById('campaignProgressText');
+      this.campaignBossBadgeEl = document.getElementById('campaignBossBadge');
+      this.campaignSegmentsEl = document.getElementById('campaignSegments');
+      this.campaignPlayLabelEl = document.getElementById('campaignPlayLabel');
       this.achieveToastEl = document.getElementById('achieveToast');
       this.achieveNameEl = document.getElementById('achieveName');
       this.leaderboardOverlayEl = document.getElementById('leaderboardOverlay');
@@ -1017,6 +1030,8 @@
       this.offlineSubEl = document.getElementById('offlineSub');
       this.nestUpgradeBtn = document.getElementById('btnNestUpgrade');
       this.nestUpgradeTextEl = document.getElementById('nestUpgradeText');
+      this.nestBadgeDotEl = document.getElementById('nestBadgeDot');
+      this.shopBadgeDotEl = document.getElementById('shopBadgeDot');
       this.campaignOverlayEl = document.getElementById('campaignOverlay');
       this.campaignWebSvgEl = document.getElementById('campaignWebSvg');
       this.campaignWebNodesEl = document.getElementById('campaignWebNodes');
@@ -2093,23 +2108,77 @@
     }
 
     updateMetaUI() {
+      const chitin = this.profile.chitin || 0;
       const supporterPill = document.getElementById('supporterPill');
       if (supporterPill) supporterPill.classList.toggle('hidden', !this.profile.supporter);
       const inviteLabel = document.getElementById('btnInviteLabel');
-      if (inviteLabel) setChitinText(inviteLabel, t('btn_invite', { bonus: REF_FRIEND_BONUS }));
+      if (inviteLabel) inviteLabel.textContent = `+${REF_FRIEND_BONUS}`;
       if (this.chitinValEl) {
-        this.chitinValEl.textContent = String(this.profile.chitin || 0);
+        this.chitinValEl.textContent = formatSpaceNum(chitin);
+      }
+      if (this.endlessBestMetaEl) {
+        this.endlessBestMetaEl.textContent = t('home_endless_best', { score: formatSpaceNum(this.bestScore || 0) });
       }
       if (this.nestUpgradeBtn && this.nestUpgradeTextEl) {
         const lvl = this.getNestLevel();
         const cost = this.getNestCost();
         if (lvl >= NEST_MAX_LEVEL) {
-          setChitinText(this.nestUpgradeTextEl, t('btn_nest_max', { lvl }));
-          this.nestUpgradeBtn.disabled = true;
+          this.nestUpgradeTextEl.textContent = t('home_nest_max');
+          this.nestUpgradeBtn.classList.add('is-max');
+          if (this.nestBadgeDotEl) this.nestBadgeDotEl.classList.add('hidden');
         } else {
-          setChitinText(this.nestUpgradeTextEl, t('btn_nest_upgrade', { lvl, next: lvl + 1, cost }));
-          this.nestUpgradeBtn.disabled = (this.profile.chitin || 0) < cost;
+          const canAffordNest = chitin >= cost;
+          this.nestUpgradeTextEl.textContent = t('home_nest_lvl', { lvl });
+          this.nestUpgradeBtn.classList.remove('is-max');
+          if (this.nestBadgeDotEl) this.nestBadgeDotEl.classList.toggle('hidden', !canAffordNest);
         }
+      }
+      if (this.shopBadgeDotEl) {
+        const ownedSkins = this.profile.ownedSkins || ['silver'];
+        const hasFreeSkin = WEB_SKINS.some(
+          (s) => !s.supporterOnly && !ownedSkins.includes(s.id) && s.costChitin === 0 && s.stars === 0
+        );
+        const canBuySpider = SPECIES_ORDER.some(
+          (id) => !this.isSpeciesUnlocked(id) && SPIDER_CHITIN_PRICES[id] && chitin >= SPIDER_CHITIN_PRICES[id]
+        );
+        this.shopBadgeDotEl.classList.toggle('hidden', !(hasFreeSkin || canBuySpider));
+      }
+      this.renderHomeCampaignCard();
+    }
+
+    renderHomeCampaignCard() {
+      if (!this.campaignCardEl) return;
+      const frontierId = this.getCampaignFrontierId();
+      const mapNum = chapterOfLevel(frontierId);
+      const roundNum = ((frontierId - 1) % CAMPAIGN_CHAPTER_SIZE) + 1;
+      const chapter = CAMPAIGN_CHAPTERS[mapNum - 1];
+      const done = this.profile.campaignDone || [];
+      const isBossRound = roundNum === CAMPAIGN_CHAPTER_SIZE;
+
+      if (this.campaignProgressTextEl) {
+        this.campaignProgressTextEl.textContent = t('home_campaign_progress', { map: mapNum, round: roundNum });
+      }
+      if (this.campaignBossBadgeEl) {
+        this.campaignBossBadgeEl.classList.toggle('hidden', !isBossRound);
+      }
+      this.campaignCardEl.classList.toggle('is-boss', isBossRound);
+      if (this.campaignPlayLabelEl) {
+        this.campaignPlayLabelEl.textContent = `▶ ${t('home_campaign_play_round', { round: roundNum })}`;
+      }
+      if (this.campaignSegmentsEl && chapter) {
+        const segs = [];
+        for (let i = 1; i <= CAMPAIGN_CHAPTER_SIZE; i++) {
+          const lvl = chapter.levels[i - 1];
+          const isDone = lvl ? done.includes(lvl.id) : false;
+          const isCurrent = lvl ? (lvl.id === frontierId && !isDone) : false;
+          const isBoss = i === CAMPAIGN_CHAPTER_SIZE;
+          const cls = ['campaign-seg'];
+          if (isDone) cls.push('done');
+          if (isCurrent) cls.push('current');
+          if (isBoss) cls.push('boss');
+          segs.push(`<span class="${cls.join(' ')}">${isBoss ? '<span class="seg-boss-icon">👑</span>' : ''}</span>`);
+        }
+        this.campaignSegmentsEl.innerHTML = segs.join('');
       }
     }
 
@@ -2120,7 +2189,10 @@
       if (elapsedMin < 1) {
         this.pendingOfflineCocoons = 0;
         this.pendingOfflineChitin = 0;
-        if (this.offlineBannerEl) this.offlineBannerEl.classList.add('hidden');
+        if (this.offlineBannerEl) {
+          this.offlineBannerEl.classList.remove('is-claiming');
+          this.offlineBannerEl.classList.add('hidden');
+        }
         return;
       }
 
@@ -2129,44 +2201,63 @@
       // elapsedMin is already capped at 8 hours of storage
       const cocoons = Math.floor((elapsedMin / OFFLINE_MIN_PER_COCOON) * nestBonus * speciesBonus);
       const chitin = cocoons * OFFLINE_CHITIN_PER_COCOON;
-      if (cocoons < 1) {
+      if (cocoons < 1 || chitin <= 0) {
         this.pendingOfflineCocoons = 0;
         this.pendingOfflineChitin = 0;
-        if (this.offlineBannerEl) this.offlineBannerEl.classList.add('hidden');
+        if (this.offlineBannerEl) {
+          this.offlineBannerEl.classList.remove('is-claiming');
+          this.offlineBannerEl.classList.add('hidden');
+        }
         return;
       }
 
       this.pendingOfflineCocoons = cocoons;
       this.pendingOfflineChitin = chitin;
 
-      if (this.offlineBannerEl && this.offlineTitleEl && this.offlineSubEl) {
-        const hrs = Math.floor(elapsedMin / 60);
-        const mins = elapsedMin % 60;
-        const timeStr = hrs > 0 ? t('time_hm', { h: hrs, m: mins }) : t('time_m', { m: mins });
-        setChitinText(this.offlineTitleEl, t('offline_title', { cocoons, chitin }));
-        this.offlineSubEl.textContent = t('offline_sub', { time: timeStr });
+      if (this.offlineBannerEl && this.offlineTitleEl) {
+        this.offlineTitleEl.textContent = t('home_offline_short', { chitin: formatSpaceNum(chitin) });
+        this.offlineBannerEl.classList.remove('is-claiming');
         this.offlineBannerEl.classList.remove('hidden');
       }
     }
 
     claimOfflineCatch() {
       if (this.pendingOfflineChitin <= 0) return;
+      this.sfx.haptic('success');
       this.profile.chitin = (this.profile.chitin || 0) + this.pendingOfflineChitin;
       const earned = this.pendingOfflineChitin;
       this.pendingOfflineChitin = 0;
       this.pendingOfflineCocoons = 0;
       this.saveProfile();
-      if (this.offlineBannerEl) this.offlineBannerEl.classList.add('hidden');
+      if (this.offlineBannerEl) {
+        this.offlineBannerEl.classList.add('is-claiming');
+        setTimeout(() => {
+          if (this.offlineBannerEl && this.pendingOfflineChitin <= 0) {
+            this.offlineBannerEl.classList.add('hidden');
+            this.offlineBannerEl.classList.remove('is-claiming');
+          }
+        }, 260);
+      }
       this.updateMetaUI();
       this.sfx.playWaveClear();
       this.showHint(t('offline_claimed_hint', { earned }), undefined, true);
     }
 
     upgradeNest() {
+      const lvl = this.getNestLevel();
       const cost = this.getNestCost();
-      if (!Number.isFinite(cost) || (this.profile.chitin || 0) < cost) return;
+      if (!Number.isFinite(cost)) {
+        this.sfx.haptic('light');
+        return;
+      }
+      if ((this.profile.chitin || 0) < cost) {
+        this.sfx.haptic('light');
+        this.showHint(t('home_nest_need_hint', { cost, next: lvl + 1 }), undefined, true);
+        return;
+      }
+      this.sfx.haptic('success');
       this.profile.chitin -= cost;
-      this.profile.nestLevel = (this.profile.nestLevel || 0) + 1;
+      this.profile.nestLevel = lvl + 1;
       this.saveProfile();
       this.updateMetaUI();
       this.sfx.playWaveClear();
@@ -2473,6 +2564,7 @@
     startCampaignLevel(lvl) {
       this.sfx.ensureContext();
       this.sfx.haptic('medium');
+      this.overlayEl.classList.add('hidden');
       this.campaignOverlayEl.classList.add('hidden');
       this.victoryOverlayEl.classList.add('hidden');
       this.gameOverOverlayEl.classList.add('hidden');
@@ -2570,11 +2662,12 @@
               const unlockedSet = new Set([...(this.profile.unlocked || ['orb']), ...(cloud.unlocked || [])]);
               this.profile.unlocked = [...unlockedSet];
               this.bestScore = this.profile.bestScore;
-              if (this.bestScore > 0) {
-                this.bestScoreStartEl.textContent = String(this.bestScore);
+              if (this.bestScore > 0 && this.bestScoreStartEl && this.bestScorePillEl) {
+                this.bestScoreStartEl.textContent = formatSpaceNum(this.bestScore);
                 this.bestScorePillEl.classList.remove('hidden');
               }
               this.renderSpiderPicker();
+              this.updateMetaUI();
             } catch (_) {}
           });
         } catch (_) {}
@@ -2739,11 +2832,8 @@
     updateDailyButtonMeta() {
       if (!this.dailyMetaEl) return;
       this.dailyInfo = getDailyChallengeInfo();
-      const bestToday = this.profile.dailyBest[this.dailyInfo.dateKey] || 0;
-      const modHtml = modifierLabelHtml(this.dailyInfo.modifier);
-      this.dailyMetaEl.innerHTML = bestToday > 0
-        ? `${modHtml} · ${escapeHtml(t('daily_best_today', { score: bestToday }))}`
-        : modHtml;
+      const shortKey = 'mod_short_' + this.dailyInfo.modifier.id;
+      this.dailyMetaEl.textContent = t('home_daily_tag', { mod: t(shortKey) });
     }
 
     checkAchievements() {
@@ -2801,37 +2891,29 @@
     }
 
     renderSpiderPicker() {
-      if (!this.spiderPickerEl) return;
-      this.spiderPickerEl.innerHTML = '';
       // Achievements earned meanwhile are recorded as unlocked
       SPECIES_ORDER.forEach((id) => {
         if (!this.profile.unlocked.includes(id) && SPIDER_SPECIES[id].isUnlocked(this.profile)) this.profile.unlocked.push(id);
       });
 
-      for (const id of MAIN_SPECIES) {
-        this.spiderPickerEl.appendChild(this.makeSpiderCard(id, (pid, unlocked) => {
-          if (unlocked) this.renderSpiderPicker();
-          else this.updateSpeciesDetail(pid, false);
-        }));
-      }
-
-      // "All spiders" card: shows the selected extra spider, if any
-      const extraSelected = !MAIN_SPECIES.includes(this.speciesId);
+      const spec = this.getSpecies();
       const all = [...SPECIES_ORDER, ...BOSS_SPECIES];
       const owned = all.filter((id) => this.isSpeciesUnlocked(id)).length;
-      const more = document.createElement('button');
-      more.type = 'button';
-      more.className = 'spider-card spider-more' + (extraSelected ? ' active' : '');
-      more.innerHTML = extraSelected
-        ? `<span class="sp-dot ${SPIDER_SPECIES[this.speciesId].dotClass}"${spiderDotStyle(this.speciesId)}></span><span class="sp-title">${SPIDER_SPECIES[this.speciesId].shortName}</span><span class="spider-more-count">🕷️ ${owned}/${all.length} ›</span>`
-        : `<span class="spider-more-icon">🕷️</span><span class="sp-title">${escapeHtml(t('spiders_more'))}</span><span class="spider-more-count">${owned}/${all.length} ›</span>`;
-      more.addEventListener('click', () => {
-        this.sfx.haptic('light');
-        this.openSpidersModal();
-      });
-      this.spiderPickerEl.appendChild(more);
 
-      this.updateSpeciesDetail(this.speciesId, true);
+      if (this.activeSpiderDotEl) {
+        this.activeSpiderDotEl.className = `sp-dot ${spec.dotClass}`;
+        const spriteFile = SPIDER_SPRITE_FILES[spec.id];
+        this.activeSpiderDotEl.style.backgroundImage = spriteFile ? `url('${spriteFile}')` : '';
+      }
+      if (this.activeSpiderNameEl) {
+        this.activeSpiderNameEl.textContent = spec.name;
+      }
+      if (this.activeSpiderPerkEl) {
+        this.activeSpiderPerkEl.textContent = spec.perk;
+      }
+      if (this.activeSpiderCountEl) {
+        this.activeSpiderCountEl.textContent = `${owned}/${all.length} ›`;
+      }
     }
 
     openSpidersModal() {
@@ -3021,12 +3103,12 @@
       }
 
       // Show saved best score on start screen
-      if (this.bestScore > 0) {
-        this.bestScoreStartEl.textContent = String(this.bestScore);
+      if (this.bestScore > 0 && this.bestScoreStartEl && this.bestScorePillEl) {
+        this.bestScoreStartEl.textContent = formatSpaceNum(this.bestScore);
         this.bestScorePillEl.classList.remove('hidden');
       }
 
-      // Render 6-species spider selector, offline catch & sync Telegram CloudStorage
+      // Render active spider banner, offline catch & sync Telegram CloudStorage
       this.renderSpiderPicker();
       this.updateDailyButtonMeta();
       this.updateMetaUI();
@@ -3036,15 +3118,47 @@
       this.syncCampaignProgress();
       this.loadStarCatalog().then(() => this.syncStarPurchases());
 
+      // Active spider selector banner -> Spiders & Achievements modal
+      if (this.activeSpiderBannerEl) {
+        this.activeSpiderBannerEl.addEventListener('click', () => {
+          this.sfx.haptic('light');
+          this.openSpidersModal();
+        });
+      }
+
       // Offline claim & Nest upgrade
       document.getElementById('btnClaimOffline').addEventListener('click', () => this.claimOfflineCatch());
       this.nestUpgradeBtn.addEventListener('click', () => this.upgradeNest());
 
-      // Campaign buttons
-      document.getElementById('btnCampaign').addEventListener('click', () => {
-        this.sfx.haptic('light');
-        this.openCampaignModal();
-      });
+      // Campaign primary CTA card (direct launch of current round) & Maps button
+      const launchCurrentCampaignRound = () => {
+        const frontierId = this.getCampaignFrontierId();
+        const lvl = CAMPAIGN_LEVELS.find((l) => l.id === frontierId) || CAMPAIGN_LEVELS[0];
+        if (lvl) this.startCampaignLevel(lvl);
+      };
+      if (this.campaignCardEl) {
+        this.campaignCardEl.addEventListener('click', () => launchCurrentCampaignRound());
+        this.campaignCardEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            launchCurrentCampaignRound();
+          }
+        });
+      }
+      if (this.btnCampaignMapsEl) {
+        this.btnCampaignMapsEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.sfx.haptic('light');
+          this.openCampaignModal();
+        });
+      }
+      const legacyBtnCampaign = document.getElementById('btnCampaign');
+      if (legacyBtnCampaign) {
+        legacyBtnCampaign.addEventListener('click', () => {
+          this.sfx.haptic('light');
+          this.openCampaignModal();
+        });
+      }
       document.getElementById('btnCloseCampaign').addEventListener('click', () => {
         this.campaignOverlayEl.classList.add('hidden');
         this.overlayEl.classList.remove('hidden');
@@ -3142,6 +3256,11 @@
         this.openShopModal();
       });
       document.getElementById('btnCloseSpiders').addEventListener('click', () => this.closeSpidersModal());
+      if (this.spidersOverlayEl) {
+        this.spidersOverlayEl.addEventListener('click', (e) => {
+          if (e.target === this.spidersOverlayEl) this.closeSpidersModal();
+        });
+      }
       document.getElementById('btnCloseShop').addEventListener('click', () => {
         this.shopOverlayEl.classList.add('hidden');
         this.overlayEl.classList.remove('hidden');
@@ -3750,10 +3869,11 @@
       document.getElementById('finalWave').textContent = String(this.wave);
       document.getElementById('finalCaught').textContent = String(this.caught);
 
-      if (this.bestScore > 0) {
-        this.bestScoreStartEl.textContent = String(this.bestScore);
+      if (this.bestScore > 0 && this.bestScoreStartEl && this.bestScorePillEl) {
+        this.bestScoreStartEl.textContent = formatSpaceNum(this.bestScore);
         this.bestScorePillEl.classList.remove('hidden');
       }
+      this.updateMetaUI();
 
       this.gameOverOverlayEl.classList.remove('hidden');
     }
