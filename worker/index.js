@@ -4,7 +4,8 @@
 //
 // Bindings (Worker → Settings):
 //   KV namespace  LEADERBOARD
-//   Variables     WEBAPP_URL, ASSETS_ORIGIN
+//   Variables     WEBAPP_URL, ASSETS_ORIGIN, CHANNEL_ID (optional)
+//   Cron Triggers 0 9 * * *  and  0 18 * * SUN  (channel posts, see CRON_POSTS)
 //   Secrets       BOT_TOKEN, WEBHOOK_SECRET
 
 // ---- Telegram Stars shop (prices are authoritative here; the game shows them from /api/stars/catalog) ----
@@ -229,6 +230,109 @@ async function sendTelegramMessage(env, chatId, text, replyMarkup) {
     body: JSON.stringify(payload)
   });
 }
+
+// ---- Channel posts (Cron Triggers → scheduled()) ----
+// Cron schedule (UTC), set in Worker → Settings → Triggers → Cron Triggers:
+//   0 9 * * *    daily post: today's Daily Challenge + yesterday's daily top 3 (Mondays: + last week's results)
+//   0 18 * * SUN Sunday "last call": the weekly leaderboard closes at 00:00 UTC
+// Variable CHANNEL_ID (default @silkbound_game). Each post is sent once per day (KV key chpost:<kind>:<date>).
+// Must match DAILY_MODIFIERS order and getDailyChallengeInfo() in prototype/js/game.js
+const CHANNEL_MODIFIERS = [
+  { id: 'windy', en: '🌬️ Windy Day · +20% score', uk: '🌬️ Вітряний день · +20% очок' },
+  { id: 'fireflies', en: '✨ Firefly Night · more fireflies', uk: '✨ Ніч світлячків · більше світлячків' },
+  { id: 'beetles', en: '🪲 Beetle Swarm · +30% score', uk: '🪲 Навала хрущів · +30% очок' },
+  { id: 'turbo', en: '⚡ Turbo Hunt · +25% silk', uk: '⚡ Турбо-полювання · +25% шовку' }
+];
+const DAILY_CHALLENGE_REWARD = 40; // DAILY_CHITIN_REWARD in game.js
+const MEDALS = ['🥇', '🥈', '🥉'];
+
+function fnvHash(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function dailyModifier(dateKey) {
+  return CHANNEL_MODIFIERS[fnvHash('daily-' + dateKey) % CHANNEL_MODIFIERS.length];
+}
+
+function rankLines(list, count, unit) {
+  return list.slice(0, count).map((e, i) => `${MEDALS[i] || `${i + 1}.`} <b>${escapeHtml(e.name)}</b> — ${e.score} ${unit}`);
+}
+
+function channelPlayMarkup(env, text) {
+  return { inline_keyboard: [[{ text, url: env.PLAY_LINK || 'https://t.me/SilkboundBot/play' }]] };
+}
+
+/** Builds a channel post. kind: 'daily' | 'lastcall'. Returns { text, silent } or null when there is nothing to post. */
+async function buildChannelPost(env, kind, now = new Date()) {
+  const today = getDateKey(now);
+  if (kind === 'daily') {
+    const mod = dailyModifier(today);
+    const yesterday = getDateKey(new Date(now.getTime() - 86400000));
+    const yTop = await loadList(env, `daily:${yesterday}`);
+    const parts = [
+      `⚡ <b>Daily Challenge · ${today}</b>`,
+      '',
+      `Today: <b>${mod.en}</b>`,
+      `60 seconds, the same web for everyone. Finish the run to get +${DAILY_CHALLENGE_REWARD} chitin.`,
+      `🇺🇦 Сьогодні: <b>${mod.uk}</b> · 60 секунд, +${DAILY_CHALLENGE_REWARD} хітину`
+    ];
+    if (yTop.length) parts.push('', `🏆 <b>Yesterday's best</b>`, ...rankLines(yTop, 3, 'pts'));
+    let silent = true;
+    // Monday: the weekly leaderboard has just closed
+    if (now.getUTCDay() === 1) {
+      const lastWeek = getIsoWeekKey(new Date(now.getTime() - 86400000));
+      const wTop = await loadList(env, `weekly:${lastWeek}`);
+      if (wTop.length) {
+        parts.push('', `👑 <b>Week ${lastWeek} results</b>`, ...rankLines(wTop, 10, 'pts'), '', 'A new week has started, the leaderboard is empty again. 🇺🇦 Новий тиждень, рейтинг обнулено.');
+        silent = false;
+      }
+    }
+    return { text: parts.join('\n'), silent, button: '⚡ Play the Daily Challenge' };
+  }
+  if (kind === 'lastcall') {
+    const week = getIsoWeekKey(now);
+    const top = await loadList(env, `weekly:${week}`);
+    const parts = [
+      `⏳ <b>Weekly leaderboard closes at 00:00 UTC</b>`,
+      '',
+      top.length ? 'Current top:' : 'No scores yet this week: the first run takes the crown!',
+      ...rankLines(top, 3, 'pts'),
+      '',
+      '🇺🇦 Тижневий рейтинг закривається опівночі за UTC. Ще є час піднятися!'
+    ];
+    return { text: parts.join('\n'), silent: false, button: '🕷️ Climb the leaderboard' };
+  }
+  return null;
+}
+
+async function postToChannel(env, kind, { force = false, dry = false, now = new Date() } = {}) {
+  const post = await buildChannelPost(env, kind, now);
+  if (!post) return { ok: false, error: 'Unknown post kind' };
+  if (dry) return { ok: true, dry: true, ...post };
+  const dedupKey = `chpost:${kind}:${getDateKey(now)}`;
+  if (!force && env.LEADERBOARD && (await env.LEADERBOARD.get(dedupKey))) return { ok: true, skipped: 'already posted' };
+  const res = await telegramApi(env, 'sendMessage', {
+    chat_id: env.CHANNEL_ID || '@silkbound_game',
+    text: post.text,
+    parse_mode: 'HTML',
+    disable_notification: post.silent,
+    link_preview_options: { is_disabled: true },
+    reply_markup: channelPlayMarkup(env, post.button)
+  });
+  if (!res || !res.ok) {
+    console.error('Channel post failed:', kind, res && res.description);
+    return { ok: false, error: (res && res.description) || 'Telegram API error' };
+  }
+  if (env.LEADERBOARD) await env.LEADERBOARD.put(dedupKey, String(res.result.message_id), { expirationTtl: 3 * 86400 });
+  return { ok: true, messageId: res.result.message_id };
+}
+
+const CRON_POSTS = { '0 9 * * *': 'daily', '0 18 * * SUN': 'lastcall' };
 
 async function readJson(request, maxBytes = 32768) {
   const raw = await request.text();
@@ -470,6 +574,18 @@ async function handleApi(request, env, url) {
     }
   }
 
+  // Channel posts by hand: preview (dry=1) or send. Header x-admin-key: <WEBHOOK_SECRET>.
+  // POST /api/channel/post?kind=daily|lastcall[&dry=1][&force=1]
+  if (request.method === 'POST' && pathname === '/api/channel/post') {
+    if (!env.WEBHOOK_SECRET || request.headers.get('x-admin-key') !== env.WEBHOOK_SECRET) return json({ ok: false, error: 'Forbidden' }, 403);
+    if (!env.BOT_TOKEN) return json({ ok: false, error: 'Telegram is not configured' }, 503);
+    const result = await postToChannel(env, url.searchParams.get('kind') || 'daily', {
+      dry: url.searchParams.get('dry') === '1',
+      force: url.searchParams.get('force') === '1'
+    });
+    return json(result, result.ok ? 200 : 502);
+  }
+
   if (request.method === 'GET' && pathname === '/api/stars/catalog') {
     const products = Object.entries(STAR_PRODUCTS).map(([id, p]) => ({ id, stars: p.stars, chitin: p.chitin || 0, kind: p.kind, item: p.item || null, amount: p.amount || 0 }));
     return json({ ok: true, products });
@@ -660,6 +776,15 @@ async function handleApi(request, env, url) {
 }
 
 export default {
+  async scheduled(event, env, ctx) {
+    // Fall back to the run time in case the dashboard stores the cron string in another form (e.g. "sun" or "1")
+    const at = new Date(event.scheduledTime);
+    const kind = CRON_POSTS[event.cron] ||
+      (at.getUTCHours() === 9 ? 'daily' : at.getUTCHours() === 18 && at.getUTCDay() === 0 ? 'lastcall' : null);
+    if (!kind || !env.BOT_TOKEN) return;
+    ctx.waitUntil(postToChannel(env, kind, { now: new Date(event.scheduledTime) }));
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {

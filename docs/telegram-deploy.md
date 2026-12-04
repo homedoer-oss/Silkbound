@@ -85,6 +85,18 @@ Health check: `https://silkbound.homedoer.workers.dev/api/health` should return 
 ### Updating the API (Worker)
 Cloudflare dashboard → Workers & Pages → `silkbound` → **Edit code** → replace the code with `worker/index.js` → **Deploy**.
 
+### Channel posts (Cron Triggers)
+The bot is an admin of @silkbound_game and posts there from `scheduled()` in `worker/index.js`:
+
+| Cron (UTC) | Post | Sound |
+| :--- | :--- | :--- |
+| `0 9 * * *` | Daily Challenge of the day (modifier, +40 chitin) + yesterday's daily top 3; on Mondays also last week's top 10 | silent (Mondays with sound) |
+| `0 18 * * SUN` | "Weekly leaderboard closes at 00:00 UTC" + current top 3 | with sound |
+
+Add both under Workers & Pages → `silkbound` → Settings → **Trigger events → Cron Triggers** (the strings must match `CRON_POSTS` exactly). Optional variable `CHANNEL_ID` (default `@silkbound_game`). Each post goes out once per day (KV `chpost:<kind>:<date>`).
+Preview or post by hand (header `x-admin-key: <WEBHOOK_SECRET>`): `POST /api/channel/post?kind=daily|lastcall&dry=1` (`dry=1` only returns the text; `force=1` ignores the once-per-day lock).
+The daily modifier list `CHANNEL_MODIFIERS` must stay in sync with `DAILY_MODIFIERS` in `prototype/js/game.js`.
+
 ### Alternatives
 - **Quick test from your PC (Cloudflare Tunnel):** run `npm start`, then `cloudflared tunnel --url http://localhost:3000` in another terminal, and put the issued `https://xxx.trycloudflare.com` URL into `WEBAPP_URL` in `.env`.
 - **Classic hosting (Railway / Render / VPS):** start command `npm start`; set `BOT_TOKEN`, `WEBAPP_URL`, `WEBHOOK_SECRET` in the hosting panel.

@@ -20,3 +20,9 @@ __pycache__/
 .DS_Store
 Thumbs.db
 dist/
+
+# Downloaded stock audio cache for tools/make-audio.py (built files live in prototype/assets/audio/)
+audio-src/
+
+# Cloudflare Wrangler local state/cache
+.wrangler/

@@ -198,8 +198,21 @@
                 <input type="checkbox" id="toggleSfx" class="toggle-input" checked />
                 <span class="toggle-track"></span>
               </label>
+              <div class="setting-row volume-row">
+                <span class="setting-label volume-label" data-i18n="settings_volume">Volume</span>
+                <input type="range" id="volSfx" class="volume-range" min="0" max="100" step="5" value="80" />
+              </div>
               <label class="setting-row">
-                <span class="setting-label">🎵 <span data-i18n="settings_ambient">Biome Ambient</span></span>
+                <span class="setting-label">🎵 <span data-i18n="settings_music">Music</span></span>
+                <input type="checkbox" id="toggleMusic" class="toggle-input" checked />
+                <span class="toggle-track"></span>
+              </label>
+              <div class="setting-row volume-row">
+                <span class="setting-label volume-label" data-i18n="settings_volume">Volume</span>
+                <input type="range" id="volMusic" class="volume-range" min="0" max="100" step="5" value="80" />
+              </div>
+              <label class="setting-row">
+                <span class="setting-label">🌬 <span data-i18n="settings_ambient">Biome Ambient</span></span>
                 <input type="checkbox" id="toggleAmbient" class="toggle-input" checked />
                 <span class="toggle-track"></span>
               </label>
@@ -242,6 +255,11 @@
             <div class="settings-footer-meta">
               <div id="supporterPill" class="supporter-pill hidden" data-i18n="supporter_badge">👑 Supporter</div>
               <span class="settings-build-version" data-i18n="settings_build_version">Silkbound · v0.6</span>
+              <p class="settings-credits">
+                <span data-i18n="settings_credits_music">Music</span>: Kevin MacLeod (incompetech.com), CC BY 4.0 —
+                <span id="musicCreditsTracks"></span><br />
+                <span data-i18n="settings_credits_sfx">Sound effects</span>: Mixkit (mixkit.co)
+              </p>
             </div>
           </div>
 
@@ -423,6 +441,7 @@
   <script src="js/i18n.js"></script>
   <script src="js/content.js"></script>
   <script src="js/i18n-content.js"></script>
+  <script src="js/audio-assets.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/physics.js"></script>
   <script src="js/icons.js"></script>

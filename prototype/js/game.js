@@ -1055,6 +1055,9 @@
       this.returnToPause = false;
       this.closingConfirmationOn = false;
       this.toggleSfxEl = document.getElementById('toggleSfx');
+      this.toggleMusicEl = document.getElementById('toggleMusic');
+      this.volMusicEl = document.getElementById('volMusic');
+      this.volSfxEl = document.getElementById('volSfx');
       this.toggleAmbientEl = document.getElementById('toggleAmbient');
       this.toggleHapticEl = document.getElementById('toggleHaptic');
       this.settingsLangValEl = document.getElementById('settingsLangVal');
@@ -1333,6 +1336,19 @@
       });
     }
 
+    // Volume sliders in Settings mirror the audio settings (disabled while that sound is off)
+    syncVolumeSliders() {
+      const sync = (el, vol, on) => {
+        if (!el) return;
+        const pct = Math.round(vol * 100);
+        if (Number(el.value) !== pct) el.value = String(pct);
+        el.style.setProperty('--fill', pct + '%');
+        el.disabled = !on;
+      };
+      sync(this.volMusicEl, this.sfx.musicVolume, this.sfx.musicEnabled);
+      sync(this.volSfxEl, this.sfx.sfxVolume, this.sfx.sfxEnabled);
+    }
+
     // ---- In-game menu & back navigation ----
     isShown(el) {
       return Boolean(el) && !el.classList.contains('hidden');
@@ -1379,7 +1395,7 @@
     // Leave the current run and return to the start screen (spider picker)
     goHome() {
       this.sfx.haptic('medium');
-      this.sfx.stopAmbient();
+      this.sfx.enterMenu();
       [
         this.pauseOverlayEl,
         this.upgradeOverlayEl,
@@ -1493,8 +1509,16 @@
         this.overlayEl.classList.add('hidden');
       }
       if (this.toggleSfxEl) this.toggleSfxEl.checked = this.sfx.sfxEnabled;
+      if (this.toggleMusicEl) this.toggleMusicEl.checked = this.sfx.musicEnabled;
       if (this.toggleAmbientEl) this.toggleAmbientEl.checked = this.sfx.ambientEnabled;
       if (this.toggleHapticEl) this.toggleHapticEl.checked = this.sfx.hapticEnabled;
+      this.syncVolumeSliders();
+      const creditsEl = document.getElementById('musicCreditsTracks');
+      const assets = global.SilkAudioAssets;
+      if (creditsEl && assets && assets.credits && !creditsEl._filled) {
+        creditsEl._filled = true;
+        creditsEl.textContent = assets.credits.map((title) => `“${title}”`).join(', ');
+      }
       if (this.referralLinkPreviewEl) {
         this.referralLinkPreviewEl.textContent = this.getReferralLink();
       }
@@ -1554,8 +1578,7 @@
         this.profile.chitin = (this.profile.chitin || 0) + earned;
         this.saveProfile();
         this.updateMetaUI();
-        this.sfx.playWaveClear();
-        this.sfx.haptic('success');
+        this.sfx.playReward();
         const hint = data.friendsBonus > 0
           ? t('invite_friends_bonus_hint', { names: (data.newFriends || []).slice(0, 3).join(', '), bonus: data.friendsBonus })
           : t('invite_welcome_bonus_hint', { bonus: data.newcomerBonus });
@@ -1983,8 +2006,7 @@
         this.saveProfile();
         this.afterPurchase();
         if ((data.newItems || []).length) {
-          this.sfx.playWaveClear();
-          this.sfx.haptic('success');
+          this.sfx.playReward();
           this.showHint(t('stars_granted_hint', { items: grantedNames.join(', ') || '⭐' }), 4);
         }
         return true;
@@ -2239,7 +2261,7 @@
         }, 260);
       }
       this.updateMetaUI();
-      this.sfx.playWaveClear();
+      this.sfx.playReward();
       this.showHint(t('offline_claimed_hint', { earned }), undefined, true);
     }
 
@@ -2260,7 +2282,7 @@
       this.profile.nestLevel = lvl + 1;
       this.saveProfile();
       this.updateMetaUI();
-      this.sfx.playWaveClear();
+      this.sfx.playReward();
       this.showHint(t('nest_upgraded_hint', { lvl: this.profile.nestLevel }));
     }
 
@@ -2601,7 +2623,7 @@
       this.running = false;
       this.pausedForModal = true;
       this.pointer.active = false;
-      this.sfx.playWaveClear();
+      this.sfx.playWin();
 
       const firstClear = !(this.profile.campaignDone || []).includes(lvl.id);
       const lost = this.campaignHeartsLost || 0;
@@ -3074,8 +3096,30 @@
       if (this.toggleSfxEl) {
         this.toggleSfxEl.addEventListener('change', () => {
           this.sfx.setSfxEnabled(this.toggleSfxEl.checked);
+          this.syncVolumeSliders();
           if (this.toggleSfxEl.checked) this.sfx.playWeave(120);
         });
+      }
+      if (this.toggleMusicEl) {
+        this.toggleMusicEl.addEventListener('change', () => {
+          this.sfx.setMusicEnabled(this.toggleMusicEl.checked);
+          this.sfx.haptic('light');
+          this.syncVolumeSliders();
+        });
+      }
+      if (this.volMusicEl) {
+        this.volMusicEl.addEventListener('input', () => {
+          this.sfx.setMusicVolume(this.volMusicEl.value / 100);
+          this.syncVolumeSliders();
+        });
+      }
+      if (this.volSfxEl) {
+        this.volSfxEl.addEventListener('input', () => {
+          this.sfx.setSfxVolume(this.volSfxEl.value / 100);
+          this.syncVolumeSliders();
+        });
+        // preview the new level once the finger is lifted
+        this.volSfxEl.addEventListener('change', () => this.sfx.playCocoon(3));
       }
       if (this.toggleAmbientEl) {
         this.toggleAmbientEl.addEventListener('change', () => {
@@ -3324,6 +3368,7 @@
         this.pausedForModal = false;
         this.resetGame(this.mode);
         this.running = true;
+        this.sfx.setBiomeAmbient(this.biomeId);
         if (this.mode === 'daily') {
           this.showHintHtml(t('hint_retry_daily', { mod: modifierLabelHtml(this.dailyInfo.modifier) }));
         } else {
@@ -3483,6 +3528,7 @@
       this.hearts = this.maxHearts;
       this.escapesCounter = 0;
       this.activeBoss = null;
+      this.sfx.setBossMusic(false);
 
       this.maxSilk = 100 + this.getNestLevel() * 10;
       this.silk = this.maxSilk;
@@ -3620,6 +3666,7 @@
       this.hearts = Math.max(0, this.hearts - 1);
       this.campaignHeartsLost = (this.campaignHeartsLost || 0) + 1;
       this.updateHUD();
+      if (this.hearts > 0) this.sfx.playHurt();
       if (this.mode === 'campaign' && this.campaignLevel && this.campaignLevel.noDamage) {
         this.triggerGameOver(t('reason_no_damage'));
         return;
@@ -3751,7 +3798,7 @@
       };
       this.insects.push(boss);
       this.activeBoss = boss;
-      this.sfx.playBossRoar();
+      this.sfx.playBossIntro(boss.bossMap === 10);
       this.updateBossHUD();
       const bossName = boss.bossMap > 1 ? t(`boss_${boss.bossMap}_name`) : t('insect_hornet_boss');
       const nameEl = document.querySelector('#bossHud .boss-name');
@@ -3845,6 +3892,8 @@
     }
 
     triggerGameOver(reason) {
+      // a finished daily run already played its success jingle
+      if (!(this.mode === 'daily' && this.dailyTimeLeft <= 0)) this.sfx.playLose();
       this.running = false;
       this.pausedForModal = true;
       this.pointer.active = false;
@@ -4107,7 +4156,7 @@
           this.spider.targetInsect = insect;
           this.spider.path = [];
           this.spider.leaping = true;
-          this.sfx.playWeave(80);
+          this.sfx.playLeap();
           this.spawnParticles(this.spider.x, this.spider.y, '#7ef5c4', 8);
           this.addFloatingText(this.spider.x, this.spider.y - 14, t('float_leap'), '#7ef5c4');
           return;
@@ -4595,6 +4644,7 @@
 
         // Boss defeated!
         this.activeBoss = null;
+        this.sfx.playBossDefeat();
         this.updateBossHUD();
         this.profile.bossesDefeated += 1;
         if (this.hearts < this.maxHearts) {
