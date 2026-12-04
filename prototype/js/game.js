@@ -114,8 +114,8 @@
       stroke: '#7ef5c4',
       legColor: '#9cf5d0',
       eyeColor: '#b5ffe0',
-      isUnlocked: (p) => p.totalCaught >= 10,
-      progressText: (p) => t('sp_jumper_req', { cur: Math.min(10, p.totalCaught) })
+      isUnlocked: (p) => p.totalCaught >= 50,
+      progressText: (p) => t('sp_jumper_req', { cur: Math.min(50, p.totalCaught) })
     },
     widow: {
       id: 'widow',
@@ -141,8 +141,8 @@
       stroke: '#ff4d6d',
       legColor: '#d998a8',
       eyeColor: '#ff4d6d',
-      isUnlocked: (p) => p.maxCombo >= 4,
-      progressText: (p) => t('sp_widow_req', { cur: Math.min(4, p.maxCombo) })
+      isUnlocked: (p) => p.maxCombo >= 8,
+      progressText: (p) => t('sp_widow_req', { cur: Math.min(8, p.maxCombo) })
     },
     golden: {
       id: 'golden',
@@ -168,8 +168,8 @@
       stroke: '#f6c453',
       legColor: '#ffe099',
       eyeColor: '#fff2b2',
-      isUnlocked: (p) => p.bestScore >= 500,
-      progressText: (p) => t('sp_golden_req', { cur: Math.min(500, p.bestScore) })
+      isUnlocked: (p) => p.bestScore >= 3000,
+      progressText: (p) => t('sp_golden_req', { cur: Math.min(3000, p.bestScore) })
     },
     volt: {
       id: 'volt',
@@ -195,8 +195,8 @@
       stroke: '#6ee7ff',
       legColor: '#9ff0ff',
       eyeColor: '#ffffff',
-      isUnlocked: (p) => p.totalFireflies >= 5,
-      progressText: (p) => t('sp_volt_req', { cur: Math.min(5, p.totalFireflies) })
+      isUnlocked: (p) => p.totalFireflies >= 25,
+      progressText: (p) => t('sp_volt_req', { cur: Math.min(25, p.totalFireflies) })
     },
     tarantula: {
       id: 'tarantula',
@@ -222,12 +222,99 @@
       stroke: '#ff8a4c',
       legColor: '#e08e67',
       eyeColor: '#ffd166',
-      isUnlocked: (p) => p.bossesDefeated >= 1,
-      progressText: (p) => t('sp_tarantula_req', { cur: Math.min(1, p.bossesDefeated) })
+      isUnlocked: (p) => p.bossesDefeated >= 3,
+      progressText: (p) => t('sp_tarantula_req', { cur: Math.min(3, p.bossesDefeated) })
     }
   };
 
-  const SPECIES_ORDER = ['orb', 'jumper', 'widow', 'golden', 'volt', 'tarantula'];
+  const CONTENT = window.SilkContent || { MAPS: [], BOSSES: {}, BOSS_SPIDERS: [], BIOMES: {}, TOTAL_MAPS: 2 };
+
+  // 7th achievement spider
+  SPIDER_SPECIES.huntsman = {
+    id: 'huntsman',
+    get name() { return t('sp_huntsman_name'); },
+    get shortName() { return t('sp_huntsman_short'); },
+    dotClass: 'sp-huntsman',
+    get perk() { return t('sp_huntsman_perk'); },
+    get description() { return t('sp_huntsman_desc'); },
+    silkRegenMult: 1.0,
+    speedMult: 1.25,
+    strengthMult: 1.15,
+    scoreMult: 1.15,
+    stickyMult: 1.0,
+    baseHearts: 3,
+    bossDamage: 1,
+    canLeapDist: 125,
+    chainZapRadius: 0,
+    venomImmuneWasp: false,
+    beetleResist: false,
+    bodyScale: 1.08,
+    bodyFill: '#2a2622',
+    headFill: '#3a342e',
+    stroke: '#e8dcc8',
+    legColor: '#d6cbb6',
+    eyeColor: '#ff5a4a',
+    isUnlocked: (p) => campaignStarsTotal(p) >= 30,
+    progressText: (p) => t('sp_huntsman_req', { cur: Math.min(30, campaignStarsTotal(p)) })
+  };
+
+  function spiderDotStyle(id) {
+    const f = SPIDER_SPRITE_FILES[id];
+    return f ? ` style="background-image:url('${f}')"` : '';
+  }
+
+  // Portrait files for spiders added after the original six (CSS covers the originals)
+  const SPIDER_SPRITE_FILES = { huntsman: 'assets/sprites/spider-bone-huntsman.webp' };
+  for (let i = 1; i <= 10; i++) SPIDER_SPRITE_FILES['b' + i] = `assets/sprites/spider-b${i}.webp`;
+
+  function campaignStarsTotal(p) {
+    const done = p.campaignDone || [];
+    const st = p.campaignStars || {};
+    return done.reduce((sum, id) => sum + Math.max(1, Math.min(3, Number(st[id]) || 1)), 0);
+  }
+
+  function isMapCleared(p, mapN) {
+    return (p.campaignDone || []).includes(mapN * 8);
+  }
+
+  // Boss spiders: sold for Stars once their map is cleared; stronger than the achievement spiders
+  CONTENT.BOSS_SPIDERS.forEach((b) => {
+    SPIDER_SPECIES[b.id] = Object.assign({
+      id: b.id,
+      get name() { return t(`sp_${b.id}_name`); },
+      get shortName() { return t(`sp_${b.id}_short`); },
+      dotClass: `sp-${b.id}`,
+      get perk() { return t(`sp_${b.id}_perk`); },
+      get description() { return t(`sp_${b.id}_desc`); },
+      silkRegenMult: 1.0,
+      speedMult: 1.0,
+      strengthMult: 1.0,
+      scoreMult: 1.0,
+      stickyMult: 1.0,
+      baseHearts: 3,
+      bossDamage: 1,
+      canLeapDist: 0,
+      chainZapRadius: 0,
+      venomImmuneWasp: false,
+      beetleResist: false,
+      bodyScale: 1.12,
+      bodyFill: '#1a1016',
+      headFill: '#2a1822',
+      stroke: b.color,
+      legColor: b.color,
+      eyeColor: '#ffffff',
+      bossSpider: true,
+      map: b.map,
+      starsPrice: b.stars,
+      isUnlocked: () => false,
+      progressText: (p) => (isMapCleared(p, b.map) ? t('boss_sp_buy') : t('boss_sp_locked', { n: b.map }))
+    }, b.stats);
+  });
+
+  const SPECIES_ORDER = ['orb', 'jumper', 'widow', 'golden', 'volt', 'tarantula', 'huntsman'];
+  const MAIN_SPECIES = ['orb', 'jumper', 'widow', 'golden'];
+  const EXTRA_SPECIES = ['volt', 'tarantula', 'huntsman'];
+  const BOSS_SPECIES = CONTENT.BOSS_SPIDERS.map((b) => b.id);
   // Storage keys keep the old 'webweaver' prefix so existing players keep their progress
   const PROFILE_KEY = 'webweaver_profile_v1';
 
@@ -246,8 +333,8 @@
       id: 'mint',
       get name() { return t('skin_mint_name'); },
       get desc() { return t('skin_mint_desc'); },
-      costChitin: 40,
-      stars: 10,
+      costChitin: 100,
+      stars: 5,
       swatch: 'linear-gradient(135deg, #7ef5c4, #1fb896)',
       rgb: [126, 245, 196],
       glow: 'rgba(126, 245, 196, 0.35)'
@@ -256,8 +343,8 @@
       id: 'crimson',
       get name() { return t('skin_crimson_name'); },
       get desc() { return t('skin_crimson_desc'); },
-      costChitin: 65,
-      stars: 15,
+      costChitin: 200,
+      stars: 10,
       swatch: 'linear-gradient(135deg, #ff6b8b, #b0183d)',
       rgb: [255, 118, 146],
       glow: 'rgba(255, 80, 120, 0.35)'
@@ -266,8 +353,8 @@
       id: 'gold',
       get name() { return t('skin_gold_name'); },
       get desc() { return t('skin_gold_desc'); },
-      costChitin: 95,
-      stars: 20,
+      costChitin: 350,
+      stars: 15,
       swatch: 'linear-gradient(135deg, #ffe58f, #d48c1c)',
       rgb: [255, 224, 130],
       glow: 'rgba(246, 196, 83, 0.38)'
@@ -276,12 +363,23 @@
       id: 'galaxy',
       get name() { return t('skin_galaxy_name'); },
       get desc() { return t('skin_galaxy_desc'); },
-      costChitin: 150,
+      costChitin: 550,
       stars: 25,
       swatch: 'linear-gradient(135deg, #c084fc, #38bdf8)',
       rgb: [196, 148, 255],
       glow: 'rgba(168, 85, 247, 0.45)',
       rainbow: true
+    },
+    {
+      id: 'aurora',
+      get name() { return t('skin_aurora_name'); },
+      get desc() { return t('skin_aurora_desc'); },
+      costChitin: null, // Supporter Pack only
+      supporterOnly: true,
+      swatch: 'linear-gradient(135deg, #5eead4, #a78bfa, #f0abfc)',
+      rgb: [150, 240, 220],
+      glow: 'rgba(94, 234, 212, 0.4)',
+      aurora: true
     }
   ];
 
@@ -325,8 +423,34 @@
       glow2: 'rgba(90, 220, 255, 0.09)',
       moteRgb: '185, 235, 255',
       branchColor: 'rgba(38, 18, 68, 0.92)'
+    },
+    storm: {
+      id: 'storm',
+      get name() { return t('biome_storm'); },
+      bgTop: '#070b14',
+      bgBot: '#121c2a',
+      glow1: 'rgba(170, 200, 255, 0.18)',
+      glow2: 'rgba(120, 150, 220, 0.07)',
+      moteRgb: '190, 210, 240',
+      branchColor: 'rgba(16, 24, 34, 0.94)',
+      weather: 'rain'
+    },
+    frost: {
+      id: 'frost',
+      get name() { return t('biome_frost'); },
+      bgTop: '#06101c',
+      bgBot: '#12304a',
+      glow1: 'rgba(150, 230, 255, 0.22)',
+      glow2: 'rgba(110, 190, 255, 0.08)',
+      moteRgb: '225, 245, 255',
+      branchColor: 'rgba(18, 40, 62, 0.92)',
+      weather: 'snow'
     }
   };
+  Object.keys((window.SilkContent || {}).BIOMES || {}).forEach((id) => {
+    const b = window.SilkContent.BIOMES[id];
+    BIOMES[id] = Object.assign({ id, get name() { return t('biome_' + id); } }, b);
+  });
 
   const CAMPAIGN_LEVELS = [
     {
@@ -409,10 +533,194 @@
       get title() { return t('lvl_8_title'); },
       get goal() { return t('lvl_8_goal'); },
       bossLevel: true,
+      bossMap: 1,
       pool: ['fly', 'firefly'],
       reward: 150
+    },
+    {
+      id: 9,
+      biome: 'storm',
+      get title() { return t('lvl_9_title'); },
+      get goal() { return t('lvl_9_goal'); },
+      targetCaught: 10,
+      windAlways: true,
+      paceBonus: 2,
+      pool: ['fly', 'firefly', 'beetle'],
+      reward: 110
+    },
+    {
+      id: 10,
+      biome: 'storm',
+      get title() { return t('lvl_10_title'); },
+      get goal() { return t('lvl_10_goal'); },
+      targetType: 'firefly',
+      targetCount: 5,
+      timeLimit: 45,
+      windAlways: true,
+      paceBonus: 2,
+      pool: ['fly', 'firefly', 'firefly', 'wasp'],
+      reward: 120
+    },
+    {
+      id: 11,
+      biome: 'storm',
+      get title() { return t('lvl_11_title'); },
+      get goal() { return t('lvl_11_goal'); },
+      targetCaught: 10,
+      maxThreads: 7,
+      paceBonus: 3,
+      pool: ['fly', 'beetle', 'wasp'],
+      reward: 130
+    },
+    {
+      id: 12,
+      biome: 'storm',
+      get title() { return t('lvl_12_title'); },
+      get goal() { return t('lvl_12_goal'); },
+      targetType: 'wasp',
+      targetCount: 5,
+      noDamage: true,
+      windAlways: true,
+      paceBonus: 3,
+      pool: ['fly', 'wasp', 'wasp'],
+      reward: 140
+    },
+    {
+      id: 13,
+      biome: 'frost',
+      get title() { return t('lvl_13_title'); },
+      get goal() { return t('lvl_13_goal'); },
+      targetCaught: 10,
+      noRegen: true,
+      timeLimit: 75,
+      paceBonus: 3,
+      pool: ['fly', 'firefly', 'beetle'],
+      reward: 150
+    },
+    {
+      id: 14,
+      biome: 'frost',
+      get title() { return t('lvl_14_title'); },
+      get goal() { return t('lvl_14_goal'); },
+      targetType: 'beetle',
+      targetCount: 5,
+      timeLimit: 60,
+      paceBonus: 4,
+      pool: ['fly', 'beetle', 'beetle', 'wasp'],
+      reward: 160
+    },
+    {
+      id: 15,
+      biome: 'frost',
+      get title() { return t('lvl_15_title'); },
+      get goal() { return t('lvl_15_goal'); },
+      targetCaught: 14,
+      targetCombo: 8,
+      paceBonus: 4,
+      pool: ['fly', 'firefly', 'beetle', 'wasp'],
+      reward: 170
+    },
+    {
+      id: 16,
+      biome: 'frost',
+      get title() { return t('lvl_16_title'); },
+      get goal() { return t('lvl_16_goal'); },
+      bossLevel: true,
+      bossMap: 2,
+      bossHp: 8,
+      bossSpeedMult: 1.25,
+      windAlways: true,
+      paceBonus: 3,
+      pool: ['fly', 'firefly', 'beetle'],
+      reward: 300
     }
   ];
+
+  // Maps 3-10 are generated from content.js (archetype + numbers); goals are composed from the rules
+  const ARCH_POOLS = {
+    firefly: ['fly', 'firefly', 'firefly', 'beetle'],
+    beetle: ['fly', 'beetle', 'beetle', 'wasp'],
+    wasp: ['fly', 'wasp', 'wasp', 'firefly']
+  };
+  (CONTENT.MAPS || []).forEach((m) => {
+    const pace = Math.min(8, 2 + Math.floor((m.n - 2) * 0.75));
+    m.levels.forEach((L, i) => {
+      const lvl = {
+        id: (m.n - 1) * 8 + i + 1,
+        biome: m.biome,
+        arch: L.arch,
+        paceBonus: pace,
+        pool: ['fly', 'firefly', 'beetle', 'wasp'],
+        reward: 60 + 20 * m.n + 8 * i,
+        get title() { return t('arch_' + this.arch); },
+        get goal() { return composeGoal(this); }
+      };
+      if (['firefly', 'beetle', 'wasp'].includes(L.arch)) {
+        Object.assign(lvl, { targetType: L.arch, targetCount: L.n, pool: ARCH_POOLS[L.arch] });
+        if (L.s) lvl.timeLimit = L.s;
+      } else if (L.arch === 'flawless') {
+        Object.assign(lvl, { targetType: L.type, targetCount: L.n, noDamage: true, pool: ARCH_POOLS[L.type] });
+      } else {
+        lvl.targetCaught = L.n;
+        if (L.s) lvl.timeLimit = L.s;
+        if (L.t) lvl.maxThreads = L.t;
+        if (L.c) lvl.targetCombo = L.c;
+        if (L.arch === 'dry') lvl.noRegen = true;
+        if (L.arch === 'gale') lvl.windAlways = true;
+      }
+      CAMPAIGN_LEVELS.push(lvl);
+    });
+    CAMPAIGN_LEVELS.push({
+      id: m.n * 8,
+      biome: m.biome,
+      bossLevel: true,
+      bossMap: m.n,
+      bossHp: m.boss.hp,
+      bossSpeedMult: m.boss.speed,
+      paceBonus: pace,
+      pool: ['fly', 'firefly', 'beetle'],
+      reward: 150 + 50 * m.n,
+      get title() { return t(`boss_${m.n}_name`); },
+      get goal() { return t('goal_boss', { boss: t(`boss_${m.n}_name`) }); }
+    });
+  });
+
+  function composeGoal(lvl) {
+    let g;
+    if (lvl.targetType) g = t('goal_' + lvl.targetType, { n: lvl.targetCount });
+    else if (lvl.targetCombo) g = t('goal_combo', { c: lvl.targetCombo, n: lvl.targetCaught });
+    else g = t('goal_catch', { n: lvl.targetCaught });
+    if (lvl.windAlways) g += t('goal_wind');
+    if (lvl.maxThreads) g += t('goal_threads', { n: lvl.maxThreads });
+    if (lvl.noRegen) g += t('goal_noregen');
+    if (lvl.noDamage) g += t('goal_flawless');
+    if (lvl.timeLimit) g += t('goal_time', { s: lvl.timeLimit });
+    return g;
+  }
+
+  // Campaign chapters (maps): each is its own orb web of 8 levels with a boss in the center,
+  // plus a final "coming soon" map
+  const CAMPAIGN_CHAPTER_SIZE = 8;
+  const CAMPAIGN_CHAPTERS = Array.from({ length: (CONTENT.TOTAL_MAPS || 2) + 1 }, (_, i) => i + 1).map((n) => ({
+    id: n,
+    comingSoon: n > (CONTENT.TOTAL_MAPS || 2),
+    get title() { return t(n > (CONTENT.TOTAL_MAPS || 2) ? 'chapter_soon_title' : `chapter_${n}_title`); },
+    get subtitle() { return t(n > (CONTENT.TOTAL_MAPS || 2) ? 'chapter_soon_subtitle' : `chapter_${n}_subtitle`); },
+    levels: CAMPAIGN_LEVELS.filter((l) => Math.ceil(l.id / CAMPAIGN_CHAPTER_SIZE) === n)
+  }));
+  const STAR_BONUS_CHITIN = 15;
+
+  function chapterOfLevel(lvlId) {
+    return Math.min(CAMPAIGN_CHAPTERS.length - 1, Math.max(1, Math.ceil(lvlId / CAMPAIGN_CHAPTER_SIZE)));
+  }
+
+  function campaignNodePos(lvlId) {
+    return CAMPAIGN_WEB_NODES[((lvlId - 1) % CAMPAIGN_CHAPTER_SIZE) + 1];
+  }
+
+  function starsText(n) {
+    return '★'.repeat(n) + '☆'.repeat(Math.max(0, 3 - n));
+  }
 
   // Spiral orb-web layout (viewBox 340x300) converging on the center Boss node
   const CAMPAIGN_WEB_CENTER = { x: 170, y: 144 };
@@ -566,6 +874,28 @@
     bg_garden: 'assets/bg/night-garden.webp',
     bg_greenhouse: 'assets/bg/tropical-greenhouse.webp',
     bg_neon: 'assets/bg/neon-city.webp',
+    bg_storm: 'assets/bg/storm-forest.webp',
+    bg_frost: 'assets/bg/ice-cave.webp',
+    in_boss_2: 'assets/sprites/boss-2-storm-queen.webp',
+    in_boss_3: 'assets/sprites/boss-3-bog-matriarch.webp',
+    in_boss_4: 'assets/sprites/boss-4-locust-king.webp',
+    in_boss_5: 'assets/sprites/boss-5-spore-moth.webp',
+    in_boss_6: 'assets/sprites/boss-6-cinder-scarab.webp',
+    in_boss_7: 'assets/sprites/boss-7-jade-dragonfly.webp',
+    in_boss_8: 'assets/sprites/boss-8-iron-wasp.webp',
+    in_boss_9: 'assets/sprites/boss-9-phantom-moth.webp',
+    in_boss_10: 'assets/sprites/boss-10-swarm-empress.webp',
+    sp_huntsman: 'assets/sprites/spider-bone-huntsman.webp',
+    sp_b1: 'assets/sprites/spider-b1.webp',
+    sp_b2: 'assets/sprites/spider-b2.webp',
+    sp_b3: 'assets/sprites/spider-b3.webp',
+    sp_b4: 'assets/sprites/spider-b4.webp',
+    sp_b5: 'assets/sprites/spider-b5.webp',
+    sp_b6: 'assets/sprites/spider-b6.webp',
+    sp_b7: 'assets/sprites/spider-b7.webp',
+    sp_b8: 'assets/sprites/spider-b8.webp',
+    sp_b9: 'assets/sprites/spider-b9.webp',
+    sp_b10: 'assets/sprites/spider-b10.webp',
     sp_orb: 'assets/sprites/spider-garden-orb-weaver.webp',
     sp_jumper: 'assets/sprites/spider-jumping.webp',
     sp_widow: 'assets/sprites/spider-black-widow.webp',
@@ -579,6 +909,9 @@
     in_hornet_boss: 'assets/sprites/boss-giant-hornet.webp',
     cocoon: 'assets/ui/item-silk-cocoon.webp'
   };
+  Object.entries(((window.SilkContent || {}).BIOMES) || {}).forEach(([id, b]) => {
+    if (b.file) ART_FILES['bg_' + id] = `assets/bg/${b.file}.webp`;
+  });
   const ART = {};
   for (const [key, src] of Object.entries(ART_FILES)) {
     const img = new Image();
@@ -595,7 +928,7 @@
   const SPIDER_SPRITE_SIZE = 56;
 
   // Telegram bot username for personal referral links (update to your @BotFather username)
-  const BOT_USERNAME = 'silkbound_bot';
+  const BOT_USERNAME = 'SilkboundBot';
 
   // Partner / affiliate links shown in Settings (replace URLs with your real partner links)
   const PARTNER_LINKS = [
@@ -606,26 +939,25 @@
       get desc() { return t('partner_channel_desc'); },
       url: 'https://t.me/silkbound_game',
       isTelegram: true
-    },
-    {
-      id: 'games',
-      icon: '🎮',
-      get title() { return t('partner_games_title'); },
-      get desc() { return t('partner_games_desc'); },
-      url: 'https://t.me/silkbound_partners',
-      isTelegram: true
-    },
-    {
-      id: 'support',
-      icon: '💬',
-      get title() { return t('partner_support_title'); },
-      get desc() { return t('partner_support_desc'); },
-      url: 'https://t.me/silkbound_support',
-      isTelegram: true
     }
   ];
 
   // Chitin currency icon (replaces the 🪲 emoji in UI text)
+  // ---- Economy ----
+  const NEST_MAX_LEVEL = 5;
+  const NEST_COSTS = [100, 200, 350, 550, 800];
+  const OFFLINE_MIN_PER_COCOON = 20; // 1 cocoon per 20 min away (x nest/species bonus), 8h storage
+  const OFFLINE_CHITIN_PER_COCOON = 10;
+  const RUN_SCORE_PER_CHITIN = 50; // endless/daily runs pay score/50 chitin at the end
+  const DAILY_CHITIN_REWARD = 40;
+  // Buy a locked spider early instead of earning its achievement
+  const SPIDER_CHITIN_PRICES = { jumper: 300, widow: 450, golden: 600, volt: 600, tarantula: 900, huntsman: 1200 };
+  const CHITIN_PACKS = ['chitin_s', 'chitin_m', 'chitin_l'];
+
+  // Referral bonuses (must match REF_* in worker/index.js)
+  const REF_FRIEND_BONUS = 100;
+  const REF_NEWCOMER_BONUS = 50;
+
   const CHITIN_ICON = '<img class="chitin-icon" src="assets/ui/item-chitin-crystal.webp" alt="" />';
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -691,17 +1023,22 @@
       this.campaignSpiderTokenEl = document.getElementById('campaignSpiderToken');
       this.campaignDetailEl = document.getElementById('campaignDetail');
       this.campaignProgressPillEl = document.getElementById('campaignProgressPill');
+      this.campaignWebMapEl = document.getElementById('campaignWebMap');
       this.btnPlaySelectedLevel = document.getElementById('btnPlaySelectedLevel');
       this.selectedCampaignLevelId = 1;
       this.campaignSpiderPos = null;
       this.victoryOverlayEl = document.getElementById('victoryOverlay');
       this.shopOverlayEl = document.getElementById('shopOverlay');
+      this.spidersOverlayEl = document.getElementById('spidersOverlay');
       this.shopListEl = document.getElementById('shopList');
       this.langOverlayEl = document.getElementById('langOverlay');
       this.langListEl = document.getElementById('langList');
       this.langBtnFlagEl = document.getElementById('langBtnFlag');
       this.langBtnCodeEl = document.getElementById('langBtnCode');
       this.settingsOverlayEl = document.getElementById('settingsOverlay');
+      this.pauseOverlayEl = document.getElementById('pauseOverlay');
+      this.returnToPause = false;
+      this.closingConfirmationOn = false;
       this.toggleSfxEl = document.getElementById('toggleSfx');
       this.toggleAmbientEl = document.getElementById('toggleAmbient');
       this.toggleHapticEl = document.getElementById('toggleHaptic');
@@ -729,6 +1066,7 @@
       this.campaignThreadsUsed = 0;
       this.campaignTypeCount = 0;
       this.campaignPeakCombo = 0;
+      this.campaignHeartsLost = 0;
       this.campaignTimeLeft = 0;
       this.pendingOfflineChitin = 0;
       this.pendingOfflineCocoons = 0;
@@ -740,6 +1078,10 @@
 
       this.profile = this.loadProfile();
       this.speciesId = 'orb';
+      try {
+        const savedSp = localStorage.getItem('silkbound_species_v1');
+        if (savedSp && SPIDER_SPECIES[savedSp] && this.isSpeciesUnlocked(savedSp)) this.speciesId = savedSp;
+      } catch (_) {}
       this.activeBoss = null;
       this.tool = 'sticky'; // 'sticky' | 'elastic' | 'cut'
       this.score = 0;
@@ -836,8 +1178,10 @@
         nestLevel: 0,
         lastActiveAt: Date.now(),
         campaignDone: [],
+        campaignStars: {},
         ownedSkins: ['silver'],
-        equippedSkin: 'silver'
+        equippedSkin: 'silver',
+        supporter: false
       };
       try {
         const legacyBest = parseInt(localStorage.getItem(BEST_SCORE_KEY) || '0', 10) || 0;
@@ -852,11 +1196,13 @@
             weeklyBest: parsed.weeklyBest && typeof parsed.weeklyBest === 'object' ? parsed.weeklyBest : {},
             dailyBest: parsed.dailyBest && typeof parsed.dailyBest === 'object' ? parsed.dailyBest : {},
             campaignDone: Array.isArray(parsed.campaignDone) ? parsed.campaignDone : [],
+            campaignStars: parsed.campaignStars && typeof parsed.campaignStars === 'object' ? parsed.campaignStars : {},
             ownedSkins: Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length > 0 ? parsed.ownedSkins : ['silver'],
             equippedSkin: typeof parsed.equippedSkin === 'string' ? parsed.equippedSkin : 'silver',
             chitin: Number(parsed.chitin) || 0,
             nestLevel: Number(parsed.nestLevel) || 0,
-            lastActiveAt: Number(parsed.lastActiveAt) || Date.now()
+            lastActiveAt: Number(parsed.lastActiveAt) || Date.now(),
+            supporter: parsed.supporter === true
           };
           return merged;
         }
@@ -892,9 +1238,9 @@
     updateLangButton() {
       if (!global.I18n) return;
       const info = global.I18n.getLangInfo();
-      if (this.langBtnFlagEl) this.langBtnFlagEl.textContent = info.flag;
+      if (this.langBtnFlagEl) this.langBtnFlagEl.textContent = '🌐';
       if (this.langBtnCodeEl) this.langBtnCodeEl.textContent = info.short;
-      if (this.settingsLangValEl) this.settingsLangValEl.textContent = `${info.flag} ${info.name} ›`;
+      if (this.settingsLangValEl) this.settingsLangValEl.textContent = `${info.name} ›`;
     }
 
     updateStartSubtitle() {
@@ -972,6 +1318,158 @@
       });
     }
 
+    // ---- In-game menu & back navigation ----
+    isShown(el) {
+      return Boolean(el) && !el.classList.contains('hidden');
+    }
+
+    openPauseMenu() {
+      if (!this.running || !this.pauseOverlayEl) return;
+      this.pausedForModal = true;
+      this.pauseOverlayEl.classList.remove('hidden');
+    }
+
+    resumeFromPause() {
+      if (!this.pauseOverlayEl) return;
+      this.pauseOverlayEl.classList.add('hidden');
+      this.returnToPause = false;
+      this.pausedForModal = false;
+    }
+
+    reopenPauseIfNeeded() {
+      if (!this.returnToPause) return;
+      this.returnToPause = false;
+      if (this.running) this.openPauseMenu();
+    }
+
+    restartRun() {
+      if (this.pauseOverlayEl) this.pauseOverlayEl.classList.add('hidden');
+      this.gameOverOverlayEl.classList.add('hidden');
+      this.returnToPause = false;
+      if (this.mode === 'campaign' && this.campaignLevel) {
+        this.startCampaignLevel(this.campaignLevel);
+        return;
+      }
+      this.resetGame(this.mode);
+      this.running = true;
+      this.pausedForModal = false;
+      this.sfx.setBiomeAmbient(this.biomeId);
+      if (this.mode === 'daily') {
+        this.showHintHtml(t('hint_retry_daily', { mod: modifierLabelHtml(this.dailyInfo.modifier) }));
+      } else {
+        this.showHint(t('hint_retry_classic', { target: this.waveTarget }));
+      }
+    }
+
+    // Leave the current run and return to the start screen (spider picker)
+    goHome() {
+      this.sfx.haptic('medium');
+      this.sfx.stopAmbient();
+      [
+        this.pauseOverlayEl,
+        this.upgradeOverlayEl,
+        this.gameOverOverlayEl,
+        this.campaignOverlayEl,
+        this.victoryOverlayEl,
+        this.shopOverlayEl,
+        this.spidersOverlayEl,
+        this.leaderboardOverlayEl,
+        this.langOverlayEl,
+        this.settingsOverlayEl
+      ].forEach((el) => el && el.classList.add('hidden'));
+      this.returnToPause = false;
+      this.running = false;
+      this.pausedForModal = false;
+      this.renderSpiderPicker();
+      this.updateMetaUI();
+      this.resetGame('classic');
+      this.overlayEl.classList.remove('hidden');
+    }
+
+    // One step back from whatever is on screen. Returns false when already at the root (start screen).
+    handleBack() {
+      const click = (id) => {
+        const el = document.getElementById(id);
+        if (el) el.click();
+        return true;
+      };
+      if (this.isShown(this.langOverlayEl)) return click('btnCloseLang');
+      if (this.isShown(this.settingsOverlayEl)) return click('btnCloseSettings');
+      if (this.isShown(this.leaderboardOverlayEl)) return click('btnCloseLeaderboard');
+      if (this.isShown(this.shopOverlayEl)) return click('btnCloseShop');
+      if (this.isShown(this.spidersOverlayEl)) return click('btnCloseSpiders');
+      if (this.isShown(this.campaignOverlayEl)) return click('btnCloseCampaign');
+      if (this.isShown(this.pauseOverlayEl)) {
+        this.resumeFromPause();
+        return true;
+      }
+      if (this.isShown(this.victoryOverlayEl)) return click('btnVictoryMenu');
+      if (this.isShown(this.gameOverOverlayEl)) {
+        this.goHome();
+        return true;
+      }
+      if (this.isShown(this.upgradeOverlayEl)) return true; // an upgrade must be chosen first
+      if (this.running && !this.isShown(this.overlayEl)) {
+        this.openPauseMenu();
+        return true;
+      }
+      return false;
+    }
+
+    // Show Telegram's native Back button whenever we are not on the start screen
+    updateBackButton() {
+      const atRoot =
+        this.isShown(this.overlayEl) &&
+        ![
+          this.settingsOverlayEl,
+          this.langOverlayEl,
+          this.shopOverlayEl,
+          this.spidersOverlayEl,
+          this.campaignOverlayEl,
+          this.leaderboardOverlayEl
+        ].some((el) => this.isShown(el));
+      const tg = this.sfx.tg;
+      if (tg && tg.BackButton && typeof tg.isVersionAtLeast === 'function' && tg.isVersionAtLeast('6.1')) {
+        try {
+          if (atRoot) tg.BackButton.hide();
+          else tg.BackButton.show();
+        } catch (_) {}
+      }
+      // Ask before closing the Mini App mid-run (swipe down / close button)
+      if (tg && typeof tg.isVersionAtLeast === 'function' && tg.isVersionAtLeast('6.2')) {
+        const inRun = this.running && !this.isShown(this.overlayEl) && !this.isShown(this.gameOverOverlayEl);
+        if (inRun !== this.closingConfirmationOn) {
+          this.closingConfirmationOn = inRun;
+          try {
+            if (inRun) tg.enableClosingConfirmation();
+            else tg.disableClosingConfirmation();
+          } catch (_) {}
+        }
+      }
+    }
+
+    bindBackNavigation() {
+      const tg = this.sfx.tg;
+      if (tg && tg.BackButton && typeof tg.BackButton.onClick === 'function') {
+        try {
+          tg.BackButton.onClick(() => {
+            this.sfx.haptic('light');
+            this.handleBack();
+          });
+        } catch (_) {}
+      }
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') this.handleBack();
+      });
+      // Overlays are toggled from many places; watch their class changes to keep the Back button in sync
+      const sync = () => this.updateBackButton();
+      const observer = new MutationObserver(sync);
+      this.frameEl.querySelectorAll('.overlay').forEach((el) => {
+        observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+      });
+      sync();
+    }
+
     openSettingsModal(fromStart = false) {
       if (!this.settingsOverlayEl) return;
       this.settingsOpenedFromStart = fromStart;
@@ -1014,9 +1512,45 @@
       }
     }
 
+    /** Invite a friend: Telegram chat picker with the invite card and a personal "Play" link. */
+    async inviteFriend() {
+      this.sfx.haptic('light');
+      const shared = await this.shareViaTelegram('invite', {
+        caption: t('invite_share_text', { bonus: REF_NEWCOMER_BONUS }),
+        buttonText: t('share_play_button')
+      });
+      if (!shared) this.shareReferralLink();
+    }
+
+    /** Collects referral bonuses from the server (newcomer bonus once, plus a bonus per invited friend). */
+    async syncReferralBonus() {
+      const tg = this.sfx.tg;
+      if (!tg || !tg.initData || !this.isHttpOrigin()) return;
+      try {
+        const res = await fetch('/api/referral', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ initData: tg.initData })
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const earned = (Number(data.newcomerBonus) || 0) + (Number(data.friendsBonus) || 0);
+        if (!data.ok || earned <= 0) return;
+        this.profile.chitin = (this.profile.chitin || 0) + earned;
+        this.saveProfile();
+        this.updateMetaUI();
+        this.sfx.playWaveClear();
+        this.sfx.haptic('success');
+        const hint = data.friendsBonus > 0
+          ? t('invite_friends_bonus_hint', { names: (data.newFriends || []).slice(0, 3).join(', '), bonus: data.friendsBonus })
+          : t('invite_welcome_bonus_hint', { bonus: data.newcomerBonus });
+        this.showHint(hint, 5, true);
+      } catch (_) {}
+    }
+
     shareReferralLink() {
       const link = this.getReferralLink();
-      const text = t('settings_referral_share_text');
+      const text = t('invite_share_text', { bonus: REF_NEWCOMER_BONUS });
       const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
       this.sfx.haptic('light');
       this.openExternalLink(shareUrl, true);
@@ -1032,7 +1566,7 @@
         btn.className = 'lang-option' + (lang.code === cur ? ' active' : '');
         btn.innerHTML = `
           <span class="lang-option-left">
-            <span class="lang-flag">${lang.flag}</span>
+            <span class="lang-flag lang-code-badge">${escapeHtml(lang.short)}</span>
             <span class="lang-name">${escapeHtml(lang.name)}</span>
           </span>
           ${lang.code === cur ? '<span class="lang-check">✓</span>' : ''}
@@ -1069,29 +1603,379 @@
       this.shopOverlayEl.classList.remove('hidden');
       this.shopListEl.innerHTML = '';
 
+      this.renderShopList();
+      this.loadStarCatalog().then(() => {
+        if (!this.shopOverlayEl.classList.contains('hidden')) this.renderShopList();
+      });
+    }
+
+    renderShopList() {
+      const list = this.shopListEl;
+      list.innerHTML = '';
+      const stars = this.starsAvailable();
+      const section = (title) => {
+        const h = document.createElement('div');
+        h.className = 'shop-section-title';
+        h.textContent = title;
+        list.appendChild(h);
+      };
+      const row = ({ swatchHtml, name, desc, cls = '', actions }) => {
+        const el = document.createElement('div');
+        el.className = 'skin-card ' + cls;
+        el.innerHTML = `
+          <div class="skin-left">
+            ${swatchHtml}
+            <div class="skin-meta">
+              <span class="skin-name">${escapeHtml(name)}</span>
+              <span class="skin-desc">${escapeHtml(desc)}</span>
+            </div>
+          </div>
+          <div class="shop-actions"></div>`;
+        const box = el.querySelector('.shop-actions');
+        actions.forEach(({ html, cls: bcls, onClick, disabled }) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'skin-price ' + (bcls || '');
+          b.innerHTML = html;
+          if (disabled) b.disabled = true;
+          b.addEventListener('click', (e) => {
+            e.stopPropagation();
+            onClick();
+          });
+          box.appendChild(b);
+        });
+        list.appendChild(el);
+        return el;
+      };
+      const starsBtn = (productId, onDone) => {
+        const prod = this.starCatalog && this.starCatalog[productId];
+        if (!stars || !prod) return null;
+        return { html: `${prod.stars} ⭐`, cls: 'stars-price', onClick: () => this.buyWithStars(productId, onDone) };
+      };
+
+      // Supporter Pack
+      if (stars && this.starCatalog && this.starCatalog.supporter) {
+        section(t('shop_section_supporter'));
+        const owned = !!this.profile.supporter;
+        row({
+          swatchHtml: '<span class="skin-swatch supporter-swatch">🎁</span>',
+          name: t('supporter_name'),
+          desc: t('supporter_desc', { chitin: this.starCatalog.supporter.amount }),
+          cls: 'supporter-card' + (owned ? ' equipped' : ''),
+          actions: [owned ? { html: t('shop_owned'), cls: 'owned', disabled: true, onClick: () => {} } : starsBtn('supporter')]
+        });
+      }
+
+      // Web skins
+      section(t('shop_section_skins'));
       WEB_SKINS.forEach((skin) => {
         const owned = (this.profile.ownedSkins || ['silver']).includes(skin.id);
         const equipped = (this.profile.equippedSkin || 'silver') === skin.id;
-        const btn = document.createElement('button');
-        btn.className = 'skin-card' + (equipped ? ' equipped' : '');
-        const priceLabel = equipped
-          ? t('skin_equipped')
-          : owned
-            ? t('skin_equip')
-            : `${skin.costChitin} ${CHITIN_ICON}` + (skin.stars ? ` / ${skin.stars}⭐` : '');
-        btn.innerHTML = `
-          <div class="skin-left">
-            <span class="skin-swatch" style="background:${skin.swatch}"></span>
-            <div class="skin-meta">
-              <span class="skin-name">${escapeHtml(skin.name)}</span>
-              <span class="skin-desc">${escapeHtml(skin.desc)}</span>
-            </div>
-          </div>
-          <span class="skin-price">${priceLabel}</span>
-        `;
-        btn.addEventListener('click', () => this.buyOrEquipSkin(skin));
-        this.shopListEl.appendChild(btn);
+        if (skin.supporterOnly && !owned) return;
+        let actions;
+        if (equipped) actions = [{ html: t('skin_equipped'), cls: 'owned', disabled: true, onClick: () => {} }];
+        else if (owned) actions = [{ html: t('skin_equip'), onClick: () => this.buyOrEquipSkin(skin) }];
+        else {
+          // Skins are sold only for chitin + Stars together
+          const prod = this.starCatalog && this.starCatalog[`skin_${skin.id}`];
+          const chitinPart = prod ? prod.chitin : skin.costChitin;
+          const label = `${chitinPart} ${CHITIN_ICON} + ${prod ? prod.stars : skin.stars} ⭐`;
+          actions = [{
+            html: label,
+            cls: 'stars-price',
+            disabled: !stars || !prod,
+            onClick: () => this.buySkinWithChitinAndStars(skin)
+          }];
+        }
+        const el = row({
+          swatchHtml: `<span class="skin-swatch" style="background:${skin.swatch}"></span>`,
+          name: skin.name,
+          desc: skin.desc,
+          cls: equipped ? 'equipped' : '',
+          actions
+        });
+        if (owned && !equipped) el.addEventListener('click', () => this.buyOrEquipSkin(skin));
       });
+
+      // Spiders
+      const lockedSpiders = SPECIES_ORDER.filter((id) => !this.isSpeciesUnlocked(id));
+      if (lockedSpiders.length) {
+        section(t('shop_section_spiders'));
+        lockedSpiders.forEach((id) => {
+          const spec = SPIDER_SPECIES[id];
+          const actions = [{ html: `${SPIDER_CHITIN_PRICES[id]} ${CHITIN_ICON}`, onClick: () => this.buySpiderWithChitin(id) }];
+          const sb = starsBtn(`spider_${id}`);
+          if (sb) actions.push(sb);
+          row({
+            swatchHtml: `<span class="sp-dot ${spec.dotClass} shop-sp-dot"></span>`,
+            name: spec.name,
+            desc: spec.perk,
+            actions
+          });
+        });
+      }
+
+      // Chitin packs
+      if (stars && this.starCatalog) {
+        const packs = CHITIN_PACKS.filter((id) => this.starCatalog[id]);
+        if (packs.length) {
+          section(t('shop_section_chitin'));
+          packs.forEach((id) => {
+            const prod = this.starCatalog[id];
+            row({
+              swatchHtml: `<span class="skin-swatch chitin-swatch">${CHITIN_ICON}</span>`,
+              name: t('chitin_pack_name', { amount: prod.amount }),
+              desc: t(`chitin_pack_desc_${id.slice(-1)}`),
+              actions: [starsBtn(id)]
+            });
+          });
+        }
+      } else if (!stars) {
+        const note = document.createElement('p');
+        note.className = 'shop-note';
+        note.textContent = t('shop_stars_tg_only');
+        list.appendChild(note);
+      }
+    }
+
+    /** Skins cost chitin + Stars: check the chitin part here, Telegram charges the Stars part. */
+    buySkinWithChitinAndStars(skin) {
+      const prod = this.starCatalog && this.starCatalog[`skin_${skin.id}`];
+      if (!prod || !this.starsAvailable()) {
+        this.showHint(t('shop_stars_tg_only'));
+        return;
+      }
+      const have = this.profile.chitin || 0;
+      if (have < prod.chitin) {
+        this.sfx.haptic('warning');
+        this.showHint(t('skin_need_chitin_hint', { cost: prod.chitin, have }), undefined, true);
+        return;
+      }
+      this.buyWithStars(`skin_${skin.id}`, { chitin: prod.chitin });
+    }
+
+    isSpeciesUnlocked(id) {
+      return (this.profile.unlocked || []).includes(id) || SPIDER_SPECIES[id].isUnlocked(this.profile);
+    }
+
+    unlockSpecies(id) {
+      if (!(this.profile.unlocked || []).includes(id)) this.profile.unlocked.push(id);
+    }
+
+    buySpiderWithChitin(id) {
+      const cost = SPIDER_CHITIN_PRICES[id];
+      if (!cost || this.isSpeciesUnlocked(id)) return;
+      if ((this.profile.chitin || 0) < cost) {
+        this.sfx.haptic('warning');
+        this.showHint(t('skin_need_chitin_hint', { cost, have: this.profile.chitin || 0 }), undefined, true);
+        return;
+      }
+      this.profile.chitin -= cost;
+      this.unlockSpecies(id);
+      this.speciesId = id;
+      this.saveProfile();
+      this.afterPurchase();
+      this.showAchievementToast(SPIDER_SPECIES[id].name);
+    }
+
+    afterPurchase() {
+      if (this.spidersOverlayEl && this.isShown(this.spidersOverlayEl)) {
+        setTimeout(() => this.renderSpidersScreen(this.speciesId), 0);
+      }
+      this.updateMetaUI();
+      this.renderSpiderPicker();
+      if (!this.running) this.resetGame();
+      if (this.shopOverlayEl && !this.shopOverlayEl.classList.contains('hidden')) this.renderShopList();
+    }
+
+    // ---- Telegram Stars ----
+    starsAvailable() {
+      const tg = this.sfx.tg;
+      return !!(tg && tg.initData && typeof tg.openInvoice === 'function' && this.isHttpOrigin()
+        && (typeof tg.isVersionAtLeast !== 'function' || tg.isVersionAtLeast('6.1')));
+    }
+
+    async loadStarCatalog() {
+      if (!this.starsAvailable()) return;
+      if (this.starCatalog) return;
+      try {
+        const res = await fetch('/api/stars/catalog');
+        const data = await res.json();
+        if (data.ok) {
+          this.starCatalog = {};
+          data.products.forEach((p) => { this.starCatalog[p.id] = p; });
+        }
+      } catch (_) {}
+    }
+
+    starProductTitle(productId) {
+      const prod = this.starCatalog && this.starCatalog[productId];
+      if (!prod) return 'Silkbound';
+      if (prod.kind === 'skin') return (WEB_SKINS.find((s) => s.id === prod.item) || {}).name || 'Web skin';
+      if (prod.kind === 'spider') return SPIDER_SPECIES[prod.item] ? SPIDER_SPECIES[prod.item].name : 'Spider';
+      if (prod.kind === 'chitin') return t('chitin_pack_name', { amount: prod.amount });
+      return t('supporter_name');
+    }
+
+    async buyWithStars(productId, extra = {}) {
+      const tg = this.sfx.tg;
+      if (!this.starsAvailable() || this.invoiceInFlight) return;
+      this.invoiceInFlight = true;
+      this.sfx.haptic('light');
+      try {
+        const title = global.SilkIcons ? global.SilkIcons.stripEmoji(this.starProductTitle(productId)) : this.starProductTitle(productId);
+        const res = await fetch('/api/stars/invoice', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ initData: tg.initData, product: productId, chitin: extra.chitin || 0, title, description: t('stars_invoice_desc', { item: title }) })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 409) {
+          await this.syncStarPurchases();
+          return;
+        }
+        if (res.status === 403 && data.error === 'map_not_cleared') {
+          this.syncCampaignProgress();
+          this.showHint(t('boss_sp_not_confirmed', { n: data.map }), 5, true);
+          return;
+        }
+        if (!data.ok || !data.link) {
+          this.showHint(t('stars_failed_hint'));
+          return;
+        }
+        tg.openInvoice(data.link, (status) => {
+          if (status === 'paid') {
+            this.showHint(t('stars_paid_hint'), 3);
+            // The bot receives the payment via webhook; poll a few times until it is recorded
+            let tries = 0;
+            const poll = async () => {
+              tries += 1;
+              const got = await this.syncStarPurchases();
+              if (!got && tries < 6) setTimeout(poll, 1500);
+            };
+            setTimeout(poll, 800);
+          } else if (status === 'failed') {
+            this.showHint(t('stars_failed_hint'));
+          }
+        });
+      } catch (_) {
+        this.showHint(t('stars_failed_hint'));
+      } finally {
+        this.invoiceInFlight = false;
+      }
+    }
+
+    /** Highest map whose boss was beaten, from local progress. */
+    localClearedMap() {
+      let m = 0;
+      while (m < CONTENT.TOTAL_MAPS && isMapCleared(this.profile, m + 1)) m += 1;
+      return m;
+    }
+
+    /**
+     * Reports beaten maps to the server (needed to buy boss spiders). The server accepts them one by one, in order,
+     * and not faster than a real playthrough, so after a 'too_fast' answer we simply try again later.
+     */
+    async syncCampaignProgress() {
+      const tg = this.sfx.tg;
+      if (!tg || !tg.initData || !location.protocol.startsWith('http') || this.campaignSyncBusy) return;
+      this.campaignSyncBusy = true;
+      try {
+        const target = this.localClearedMap();
+        const send = async (map) => {
+          const res = await fetch('/api/campaign/clear', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ initData: tg.initData, map })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (data.ok) this.serverClearedMap = data.map || 0;
+          return data;
+        };
+        // map 0 = just read the server record, then report the next maps one by one
+        let data = await send(0);
+        while (data.ok && data.map < target) {
+          data = await send(data.map + 1);
+          if (!data.accepted) {
+            if (data.reason === 'too_fast') {
+              clearTimeout(this.campaignSyncRetry);
+              this.campaignSyncRetry = setTimeout(() => this.syncCampaignProgress(), 4.5 * 60 * 1000);
+            }
+            break;
+          }
+        }
+      } catch (_) {
+        // offline: try again on the next boss victory or launch
+      } finally {
+        this.campaignSyncBusy = false;
+      }
+    }
+
+    /** Applies Stars purchases from the server. Returns true if something new was granted. */
+    async syncStarPurchases() {
+      const tg = this.sfx.tg;
+      if (!tg || !tg.initData || !this.isHttpOrigin()) return false;
+      try {
+        const res = await fetch('/api/stars/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ initData: tg.initData })
+        });
+        if (!res.ok) return false;
+        const data = await res.json();
+        if (!data.ok) return false;
+        let changed = false;
+        const grantedNames = [];
+        const owned = new Set(this.profile.ownedSkins || ['silver']);
+        for (const pid of data.owned || []) {
+          const [kind, item] = pid.split('_');
+          if (kind === 'skin' && !owned.has(item)) {
+            owned.add(item);
+            changed = true;
+          } else if (kind === 'spider' && !(this.profile.unlocked || []).includes(item) && SPIDER_SPECIES[item]) {
+            this.unlockSpecies(item);
+            changed = true;
+          } else if (pid === 'supporter' && (!this.profile.supporter || !owned.has('aurora'))) {
+            this.profile.supporter = true;
+            owned.add('aurora');
+            changed = true;
+          }
+        }
+        this.profile.ownedSkins = [...owned];
+        // A skin bought just now (or the Supporter Pack's Aurora skin) is equipped right away
+        const boughtSkin = [...(data.newItems || [])].reverse()
+          .map((pid) => (pid === 'supporter' ? 'aurora' : pid.startsWith('skin_') ? pid.slice(5) : null))
+          .find((id) => id && owned.has(id));
+        if (boughtSkin && this.profile.equippedSkin !== boughtSkin) {
+          this.profile.equippedSkin = boughtSkin;
+          changed = true;
+        }
+        (data.newItems || []).forEach((pid) => {
+          if (this.starCatalog && this.starCatalog[pid]) grantedNames.push(this.starProductTitle(pid));
+        });
+        const newChitin = Number(data.newChitin) || 0;
+        if (newChitin > 0) {
+          this.profile.chitin = (this.profile.chitin || 0) + newChitin;
+          changed = true;
+        }
+        // Chitin the player put towards a "chitin + Stars" skin purchase
+        const spentChitin = Number(data.spentChitin) || 0;
+        if (spentChitin > 0) {
+          this.profile.chitin = Math.max(0, (this.profile.chitin || 0) - spentChitin);
+          changed = true;
+        }
+        if (!changed && !(data.newItems || []).length) return false;
+        this.saveProfile();
+        this.afterPurchase();
+        if ((data.newItems || []).length) {
+          this.sfx.playWaveClear();
+          this.sfx.haptic('success');
+          this.showHint(t('stars_granted_hint', { items: grantedNames.join(', ') || '⭐' }), 4);
+        }
+        return true;
+      } catch (_) {
+        return false;
+      }
     }
 
     buyOrEquipSkin(skin) {
@@ -1103,19 +1987,7 @@
         this.openShopModal();
         return;
       }
-      if ((this.profile.chitin || 0) >= skin.costChitin) {
-        this.profile.chitin -= skin.costChitin;
-        this.profile.ownedSkins.push(skin.id);
-        this.profile.equippedSkin = skin.id;
-        this.saveProfile();
-        this.updateMetaUI();
-        this.sfx.playWaveClear();
-        this.openShopModal();
-        this.showHint(t('skin_activated_hint', { name: skin.name }));
-      } else {
-        this.sfx.haptic('warning');
-        this.showHint(t('skin_need_chitin_hint', { cost: skin.costChitin, have: this.profile.chitin || 0 }), undefined, true);
-      }
+      this.buySkinWithChitinAndStars(skin);
     }
 
     async exportWebShareCard() {
@@ -1126,8 +1998,15 @@
       off.height = cardH;
       const octx = off.getContext('2d');
 
-      // Draw live game canvas scaled cleanly onto the share card
-      octx.drawImage(this.canvas, 0, 0, cardW, cardH);
+      // Draw the live game canvas onto the card, cover-cropped so it is not stretched
+      const srcW = this.canvas.width;
+      const srcH = this.canvas.height;
+      const coverScale = Math.max(cardW / srcW, cardH / srcH);
+      const cropW = cardW / coverScale;
+      const cropH = cardH / coverScale;
+      octx.fillStyle = '#060a16';
+      octx.fillRect(0, 0, cardW, cardH);
+      octx.drawImage(this.canvas, (srcW - cropW) / 2, (srcH - cropH) / 2, cropW, cropH, 0, 0, cardW, cardH);
 
       // Top branded banner
       const topGrad = octx.createLinearGradient(0, 0, 0, 140);
@@ -1139,7 +2018,7 @@
       octx.fillStyle = '#eef4ff';
       octx.font = '800 34px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       octx.textAlign = 'left';
-      octx.fillText('🕷️ Silkbound', 34, 58);
+      octx.fillText('Silkbound', 34, 58);
 
       octx.fillStyle = '#9ec5ff';
       octx.font = '700 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
@@ -1174,6 +2053,10 @@
       octx.lineWidth = 4;
       octx.strokeRect(10, 10, cardW - 20, cardH - 20);
 
+      // Inside Telegram: upload the card and open the native "share to chat" sheet.
+      // (navigator.share and <a download> do not work in Telegram's WebView.)
+      if (await this.shareViaTelegram('card', { image: off.toDataURL('image/jpeg', 0.88) })) return;
+
       const blob = await new Promise((resolve) => off.toBlob(resolve, 'image/png'));
       if (!blob) return;
 
@@ -1200,19 +2083,33 @@
       this.showHint(t('card_saved_hint'));
     }
 
+    getNestLevel() {
+      return Math.min(NEST_MAX_LEVEL, this.profile.nestLevel || 0);
+    }
+
     getNestCost() {
-      return 50 * (this.profile.nestLevel + 1);
+      const lvl = this.profile.nestLevel || 0;
+      return lvl >= NEST_MAX_LEVEL ? Infinity : NEST_COSTS[lvl];
     }
 
     updateMetaUI() {
+      const supporterPill = document.getElementById('supporterPill');
+      if (supporterPill) supporterPill.classList.toggle('hidden', !this.profile.supporter);
+      const inviteLabel = document.getElementById('btnInviteLabel');
+      if (inviteLabel) setChitinText(inviteLabel, t('btn_invite', { bonus: REF_FRIEND_BONUS }));
       if (this.chitinValEl) {
         this.chitinValEl.textContent = String(this.profile.chitin || 0);
       }
       if (this.nestUpgradeBtn && this.nestUpgradeTextEl) {
-        const lvl = this.profile.nestLevel || 0;
+        const lvl = this.getNestLevel();
         const cost = this.getNestCost();
-        setChitinText(this.nestUpgradeTextEl, t('btn_nest_upgrade', { lvl, next: lvl + 1, cost }));
-        this.nestUpgradeBtn.disabled = (this.profile.chitin || 0) < cost;
+        if (lvl >= NEST_MAX_LEVEL) {
+          setChitinText(this.nestUpgradeTextEl, t('btn_nest_max', { lvl }));
+          this.nestUpgradeBtn.disabled = true;
+        } else {
+          setChitinText(this.nestUpgradeTextEl, t('btn_nest_upgrade', { lvl, next: lvl + 1, cost }));
+          this.nestUpgradeBtn.disabled = (this.profile.chitin || 0) < cost;
+        }
       }
     }
 
@@ -1227,10 +2124,17 @@
         return;
       }
 
-      const nestBonus = 1 + (this.profile.nestLevel || 0) * 0.25;
-      const speciesBonus = 1 + ((this.profile.unlocked || []).length - 1) * 0.15;
-      const cocoons = Math.max(1, Math.min(60, Math.floor((elapsedMin / 2) * nestBonus * speciesBonus)));
-      const chitin = cocoons * 10;
+      const nestBonus = 1 + this.getNestLevel() * 0.25;
+      const speciesBonus = 1 + ((this.profile.unlocked || []).length - 1) * 0.05;
+      // elapsedMin is already capped at 8 hours of storage
+      const cocoons = Math.floor((elapsedMin / OFFLINE_MIN_PER_COCOON) * nestBonus * speciesBonus);
+      const chitin = cocoons * OFFLINE_CHITIN_PER_COCOON;
+      if (cocoons < 1) {
+        this.pendingOfflineCocoons = 0;
+        this.pendingOfflineChitin = 0;
+        if (this.offlineBannerEl) this.offlineBannerEl.classList.add('hidden');
+        return;
+      }
 
       this.pendingOfflineCocoons = cocoons;
       this.pendingOfflineChitin = chitin;
@@ -1260,7 +2164,7 @@
 
     upgradeNest() {
       const cost = this.getNestCost();
-      if ((this.profile.chitin || 0) < cost) return;
+      if (!Number.isFinite(cost) || (this.profile.chitin || 0) < cost) return;
       this.profile.chitin -= cost;
       this.profile.nestLevel = (this.profile.nestLevel || 0) + 1;
       this.saveProfile();
@@ -1281,15 +2185,69 @@
       return next ? next.id : CAMPAIGN_LEVELS[CAMPAIGN_LEVELS.length - 1].id;
     }
 
-    openCampaignModal() {
+    getLevelStars(lvlId) {
+      const st = (this.profile.campaignStars || {})[lvlId];
+      if (st) return Math.max(1, Math.min(3, Number(st) || 1));
+      return (this.profile.campaignDone || []).includes(lvlId) ? 1 : 0;
+    }
+
+    openCampaignModal(chapterId) {
       this.overlayEl.classList.add('hidden');
       this.victoryOverlayEl.classList.add('hidden');
       this.campaignOverlayEl.classList.remove('hidden');
+      const ch = chapterId || chapterOfLevel(this.getCampaignFrontierId());
+      this.renderCampaignChapter(ch, false);
+    }
 
+    renderCampaignChapter(chapterId, animate = true) {
+      const chapter = CAMPAIGN_CHAPTERS[Math.min(CAMPAIGN_CHAPTERS.length, Math.max(1, chapterId)) - 1];
+      this.campaignChapterId = chapter.id;
+      const levels = chapter.levels;
       const done = this.profile.campaignDone || [];
       const frontierId = this.getCampaignFrontierId();
+
       if (this.campaignProgressPillEl) {
-        this.campaignProgressPillEl.textContent = `${done.length} / ${CAMPAIGN_LEVELS.length} ⭐`;
+        const got = levels.reduce((sum, l) => sum + this.getLevelStars(l.id), 0);
+        this.campaignProgressPillEl.textContent = `${got} / ${levels.length * 3} ⭐`;
+      }
+      const badge = document.getElementById('campaignBadge');
+      if (badge) badge.textContent = t('campaign_chapter_badge', { n: chapter.id, total: CAMPAIGN_CHAPTERS.length });
+      const titleEl = document.getElementById('campaignTitle');
+      if (titleEl) titleEl.textContent = chapter.title;
+      const subEl = document.getElementById('campaignSubtitle');
+      if (subEl) subEl.textContent = chapter.subtitle;
+
+      const prevBtn = document.getElementById('btnChapterPrev');
+      const nextBtn = document.getElementById('btnChapterNext');
+      if (prevBtn) prevBtn.disabled = chapter.id <= 1;
+      if (nextBtn) nextBtn.disabled = chapter.id >= CAMPAIGN_CHAPTERS.length;
+      const dots = document.getElementById('campaignChapterDots');
+      if (dots) {
+        dots.innerHTML = CAMPAIGN_CHAPTERS.map((c) => {
+          const open = !c.comingSoon && this.isCampaignLevelUnlocked(c.levels[0].id);
+          return `<button type="button" class="chapter-dot${c.id === chapter.id ? ' active' : ''}${open ? '' : ' locked'}" data-chapter="${c.id}" aria-label="${escapeHtml(t('campaign_chapter_badge', { n: c.id, total: CAMPAIGN_CHAPTERS.length }))}"></button>`;
+        }).join('');
+      }
+      if (animate && this.campaignWebMapEl) {
+        this.campaignWebMapEl.classList.remove('chapter-swap');
+        void this.campaignWebMapEl.offsetWidth;
+        this.campaignWebMapEl.classList.add('chapter-swap');
+      }
+      if (this.campaignWebMapEl) this.campaignWebMapEl.classList.toggle('coming-soon', chapter.comingSoon);
+      if (chapter.comingSoon) {
+        if (this.campaignProgressPillEl) this.campaignProgressPillEl.textContent = '…';
+        if (this.campaignWebNodesEl) {
+          this.campaignWebNodesEl.innerHTML = `<div class="coming-soon-card"><span class="coming-soon-icon">🕸️</span><strong>${escapeHtml(t('chapter_soon_badge'))}</strong></div>`;
+        }
+        if (this.campaignSpiderTokenEl) this.campaignSpiderTokenEl.style.opacity = '0';
+        if (this.campaignDetailEl) {
+          this.campaignDetailEl.innerHTML = `<div class="campaign-detail-goal">${escapeHtml(t('chapter_soon_detail'))}</div>`;
+        }
+        if (this.btnPlaySelectedLevel) {
+          this.btnPlaySelectedLevel.disabled = true;
+          this.btnPlaySelectedLevel.textContent = t('chapter_soon_badge');
+        }
+        this.selectedCampaignLevelId = null;
       }
 
       // Render SVG spider web background + glowing progression silk path
@@ -1332,11 +2290,11 @@
       });
 
       // Progression silk strands connecting level i -> i + 1
-      for (let i = 0; i < CAMPAIGN_LEVELS.length - 1; i++) {
-        const a = CAMPAIGN_LEVELS[i];
-        const b = CAMPAIGN_LEVELS[i + 1];
-        const p1 = CAMPAIGN_WEB_NODES[a.id];
-        const p2 = CAMPAIGN_WEB_NODES[b.id];
+      for (let i = 0; i < levels.length - 1; i++) {
+        const a = levels[i];
+        const b = levels[i + 1];
+        const p1 = campaignNodePos(a.id);
+        const p2 = campaignNodePos(b.id);
         if (!p1 || !p2) continue;
 
         const mx = (p1.x + p2.x) * 0.5;
@@ -1363,10 +2321,10 @@
       }
 
       // Render interactive level nodes on the spider web
-      if (this.campaignWebNodesEl) {
+      if (this.campaignWebNodesEl && !chapter.comingSoon) {
         this.campaignWebNodesEl.innerHTML = '';
-        CAMPAIGN_LEVELS.forEach((lvl) => {
-          const pos = CAMPAIGN_WEB_NODES[lvl.id];
+        levels.forEach((lvl) => {
+          const pos = campaignNodePos(lvl.id);
           if (!pos) return;
           const isDone = done.includes(lvl.id);
           const unlocked = this.isCampaignLevelUnlocked(lvl.id);
@@ -1389,11 +2347,12 @@
           btn.title = t('campaign_lvl_title_attr', { id: lvl.id, title: lvl.title });
           btn.innerHTML = `
             <span>${!unlocked ? '🔒' : lvl.bossLevel ? '👑' : lvl.id}</span>
-            ${isDone ? '<span class="web-node-star">⭐</span>' : ''}
+            ${isDone ? `<span data-no-icons class="web-node-stars stars-${this.getLevelStars(lvl.id)}">${starsText(this.getLevelStars(lvl.id))}</span>` : ''}
             <span class="web-node-tag">${lvl.id}. ${escapeHtml(lvl.title.split(' ')[0])}</span>
           `;
 
           btn.addEventListener('click', () => {
+            if (this.suppressNodeClick) return;
             if (this.selectedCampaignLevelId === lvl.id && unlocked) {
               this.startCampaignLevel(lvl);
               return;
@@ -1412,7 +2371,16 @@
         this.campaignSpiderTokenEl.innerHTML = `<img src="${spSrc}" alt="" />`;
       }
 
-      this.selectCampaignNode(frontierId, false);
+      if (chapter.comingSoon) return;
+      const firstOpen = chapterOfLevel(frontierId) === chapter.id ? frontierId : levels[0].id;
+      this.selectCampaignNode(firstOpen, false);
+    }
+
+    changeCampaignChapter(delta) {
+      const next = (this.campaignChapterId || 1) + delta;
+      if (next < 1 || next > CAMPAIGN_CHAPTERS.length || delta === 0) return;
+      this.sfx.haptic('light');
+      this.renderCampaignChapter(next, true);
     }
 
     selectCampaignNode(lvlId, animateSpider = true) {
@@ -1436,8 +2404,10 @@
       }
 
       // Move spider avatar along the web to unlocked nodes (or stay on frontier if locked)
-      const spiderTargetId = unlocked ? lvl.id : this.getCampaignFrontierId();
-      this.positionCampaignSpider(spiderTargetId, animateSpider);
+      let spiderTargetId = unlocked ? lvl.id : this.getCampaignFrontierId();
+      if (chapterOfLevel(spiderTargetId) !== chapterOfLevel(lvl.id)) spiderTargetId = null;
+      if (this.campaignSpiderTokenEl) this.campaignSpiderTokenEl.style.opacity = spiderTargetId ? '' : '0';
+      if (spiderTargetId) this.positionCampaignSpider(spiderTargetId, animateSpider);
 
       if (this.campaignDetailEl) {
         const statusLabel = isDone
@@ -1453,6 +2423,7 @@
           </div>
           <div class="campaign-detail-title">${lvl.bossLevel ? '👑 ' : ''}${escapeHtml(lvl.title)}</div>
           <div class="campaign-detail-goal">${escapeHtml(lvl.goal)}</div>
+          ${unlocked ? `<div class="campaign-detail-stars" data-no-icons><span class="stars-row">${starsText(this.getLevelStars(lvl.id))}</span> ${escapeHtml(t('campaign_stars_rule'))}</div>` : ''}
           ${!unlocked ? `<div class="campaign-detail-locked-note">${escapeHtml(t('campaign_locked_note', { prev: lvl.id - 1 }))}</div>` : ''}
         `;
       }
@@ -1469,7 +2440,7 @@
 
     positionCampaignSpider(lvlId, animate = true) {
       const el = this.campaignSpiderTokenEl;
-      const pos = CAMPAIGN_WEB_NODES[lvlId];
+      const pos = campaignNodePos(lvlId);
       if (!el || !pos) return;
 
       let angleDeg = 0;
@@ -1541,16 +2512,31 @@
       this.sfx.playWaveClear();
 
       const firstClear = !(this.profile.campaignDone || []).includes(lvl.id);
-      const reward = firstClear ? lvl.reward : Math.round(lvl.reward * 0.4);
+      const lost = this.campaignHeartsLost || 0;
+      const stars = lost === 0 ? 3 : lost === 1 ? 2 : 1;
+      const prevStars = this.getLevelStars(lvl.id);
+      const newStars = Math.max(0, stars - Math.max(prevStars, 1));
+      const reward = (firstClear ? lvl.reward : Math.round(lvl.reward * 0.4)) + newStars * STAR_BONUS_CHITIN;
       if (firstClear) {
         this.profile.campaignDone.push(lvl.id);
+      }
+      if (lvl.bossLevel) setTimeout(() => this.syncCampaignProgress(), 0);
+      if (!this.profile.campaignStars) this.profile.campaignStars = {};
+      if (stars > prevStars) this.profile.campaignStars[lvl.id] = stars;
+      const starsEl = document.getElementById('victoryStars');
+      if (starsEl) {
+        starsEl.className = `victory-stars stars-${stars}`;
+        starsEl.textContent = starsText(stars);
+        starsEl.title = t('campaign_stars_rule');
       }
       this.profile.chitin = (this.profile.chitin || 0) + reward;
       this.saveProfile();
       this.updateMetaUI();
 
       document.getElementById('victoryLevelBadge').textContent = t('victory_badge', { id: lvl.id });
-      document.getElementById('victoryDesc').textContent = lvl.title + ' — ' + lvl.goal;
+      const bossSp = lvl.bossLevel && CONTENT.BOSS_SPIDERS.find((b) => b.map === lvl.bossMap);
+      document.getElementById('victoryDesc').textContent = lvl.title + ' — ' + lvl.goal
+        + (bossSp && firstClear ? ' · ' + t('boss_sp_unlocked_note', { name: SPIDER_SPECIES[bossSp.id].name }) : '');
       document.getElementById('victoryScore').textContent = String(this.score);
       setChitinText(document.getElementById('victoryReward'), `+${reward} 🪲`);
 
@@ -1784,55 +2770,152 @@
       this.sfx.playWaveClear();
     }
 
-    renderSpiderPicker() {
-      if (!this.spiderPickerEl) return;
-      this.spiderPickerEl.innerHTML = '';
-
-      for (const id of SPECIES_ORDER) {
-        const spec = SPIDER_SPECIES[id];
-        const unlocked = this.profile.unlocked.includes(id) || spec.isUnlocked(this.profile);
-        if (unlocked && !this.profile.unlocked.includes(id)) {
-          this.profile.unlocked.push(id);
-        }
-
-        const btn = document.createElement('button');
-        btn.className = 'spider-card' + (this.speciesId === id ? ' active' : '') + (!unlocked ? ' locked' : '');
-        btn.dataset.species = id;
-        btn.innerHTML = `
+    /** Spider card (start screen and the spiders screen). */
+    makeSpiderCard(id, onPick) {
+      const spec = SPIDER_SPECIES[id];
+      const unlocked = this.isSpeciesUnlocked(id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'spider-card' + (this.speciesId === id ? ' active' : '') + (!unlocked ? ' locked' : '') + (spec.bossSpider ? ' boss-spider' : '') + (spec.bossSpider && !unlocked && isMapCleared(this.profile, spec.map) ? ' buyable' : '');
+      btn.dataset.species = id;
+      btn.innerHTML = `
           ${!unlocked ? '<span class="sp-lock">🔒</span>' : ''}
-          <span class="sp-dot ${spec.dotClass}"></span>
+          <span class="sp-dot ${spec.dotClass}"${spiderDotStyle(id)}></span>
           <span class="sp-title">${spec.shortName}</span>
           <span class="sp-perk">${spec.perk}</span>
         `;
-        btn.addEventListener('click', () => {
-          this.sfx.haptic('light');
-          if (unlocked) {
-            this.speciesId = id;
-            this.renderSpiderPicker();
-            if (!this.running) {
-              this.resetGame();
-            }
-          } else {
-            this.updateSpeciesDetail(id, false);
-          }
-        });
-        this.spiderPickerEl.appendChild(btn);
+      btn.addEventListener('click', () => {
+        this.sfx.haptic('light');
+        if (unlocked) {
+          this.speciesId = id;
+          this.saveSelectedSpecies();
+          if (!this.running) this.resetGame();
+        }
+        onPick(id, unlocked);
+      });
+      return btn;
+    }
+
+    saveSelectedSpecies() {
+      try { localStorage.setItem('silkbound_species_v1', this.speciesId); } catch (_) {}
+    }
+
+    renderSpiderPicker() {
+      if (!this.spiderPickerEl) return;
+      this.spiderPickerEl.innerHTML = '';
+      // Achievements earned meanwhile are recorded as unlocked
+      SPECIES_ORDER.forEach((id) => {
+        if (!this.profile.unlocked.includes(id) && SPIDER_SPECIES[id].isUnlocked(this.profile)) this.profile.unlocked.push(id);
+      });
+
+      for (const id of MAIN_SPECIES) {
+        this.spiderPickerEl.appendChild(this.makeSpiderCard(id, (pid, unlocked) => {
+          if (unlocked) this.renderSpiderPicker();
+          else this.updateSpeciesDetail(pid, false);
+        }));
       }
+
+      // "All spiders" card: shows the selected extra spider, if any
+      const extraSelected = !MAIN_SPECIES.includes(this.speciesId);
+      const all = [...SPECIES_ORDER, ...BOSS_SPECIES];
+      const owned = all.filter((id) => this.isSpeciesUnlocked(id)).length;
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'spider-card spider-more' + (extraSelected ? ' active' : '');
+      more.innerHTML = extraSelected
+        ? `<span class="sp-dot ${SPIDER_SPECIES[this.speciesId].dotClass}"${spiderDotStyle(this.speciesId)}></span><span class="sp-title">${SPIDER_SPECIES[this.speciesId].shortName}</span><span class="spider-more-count">🕷️ ${owned}/${all.length} ›</span>`
+        : `<span class="spider-more-icon">🕷️</span><span class="sp-title">${escapeHtml(t('spiders_more'))}</span><span class="spider-more-count">${owned}/${all.length} ›</span>`;
+      more.addEventListener('click', () => {
+        this.sfx.haptic('light');
+        this.openSpidersModal();
+      });
+      this.spiderPickerEl.appendChild(more);
 
       this.updateSpeciesDetail(this.speciesId, true);
     }
 
-    updateSpeciesDetail(id, isUnlocked) {
-      if (!this.speciesDetailEl) return;
+    openSpidersModal() {
+      this.spidersOverlayEl.classList.remove('hidden');
+      this.renderSpidersScreen(this.speciesId);
+      this.updateBackButton();
+    }
+
+    closeSpidersModal() {
+      this.spidersOverlayEl.classList.add('hidden');
+      this.renderSpiderPicker();
+      this.updateBackButton();
+    }
+
+    renderSpidersScreen(focusId) {
+      const list = document.getElementById('spidersList');
+      if (!list) return;
+      list.innerHTML = '';
+      const section = (title, ids, cls) => {
+        const h = document.createElement('div');
+        h.className = 'shop-section-title';
+        h.textContent = title;
+        list.appendChild(h);
+        const grid = document.createElement('div');
+        grid.className = 'spider-grid ' + (cls || '');
+        ids.forEach((id) => grid.appendChild(this.makeSpiderCard(id, (pid) => this.renderSpidersScreen(pid))));
+        list.appendChild(grid);
+      };
+      section(t('spiders_sec_basic'), MAIN_SPECIES);
+      section(t('spiders_sec_achieve'), EXTRA_SPECIES);
+      section(t('spiders_sec_boss'), BOSS_SPECIES, 'boss-grid');
+      const id = focusId && SPIDER_SPECIES[focusId] ? focusId : this.speciesId;
+      list.querySelectorAll('.spider-card').forEach((c) => c.classList.toggle('focused', c.dataset.species === id));
+      this.updateSpeciesDetail(id, this.isSpeciesUnlocked(id), document.getElementById('spidersDetail'));
+    }
+
+    updateSpeciesDetail(id, isUnlocked, targetEl) {
+      const el = targetEl || this.speciesDetailEl;
+      if (!el) return;
       const spec = SPIDER_SPECIES[id] || SPIDER_SPECIES.orb;
       const reqHtml = !isUnlocked
         ? `<span class="species-req">🔒 ${spec.progressText(this.profile)}</span>`
-        : `<span class="species-req" style="color:#9ef0ff">✓ ${spec.progressText(this.profile)}</span>`;
-      this.speciesDetailEl.innerHTML = `<strong>${spec.name}:</strong> ${spec.description}${reqHtml}`;
+        : `<span class="species-req" style="color:#9ef0ff">✓ ${spec.isUnlocked(this.profile) ? spec.progressText(this.profile) : t('sp_owned')}</span>`;
+      let buyHtml = '';
+      if (!isUnlocked && spec.bossSpider) {
+        const starProd = this.starCatalog && this.starCatalog[`spider_${spec.id}`];
+        const cleared = isMapCleared(this.profile, spec.map);
+        buyHtml = `<span class="species-buy">
+          <button type="button" class="species-buy-btn stars-price" data-buy="stars"${cleared ? '' : ' disabled'}>${starProd ? starProd.stars : spec.starsPrice} ⭐</button>
+        </span>`;
+      } else if (!isUnlocked && SPIDER_CHITIN_PRICES[spec.id]) {
+        const starProd = this.starsAvailable() && this.starCatalog && this.starCatalog[`spider_${spec.id}`];
+        buyHtml = `<span class="species-buy">
+          <button type="button" class="species-buy-btn" data-buy="chitin">${SPIDER_CHITIN_PRICES[spec.id]} ${CHITIN_ICON}</button>
+          ${starProd ? `<button type="button" class="species-buy-btn stars-price" data-buy="stars">${starProd.stars} ⭐</button>` : ''}
+        </span>`;
+      }
+      el.innerHTML = `<strong>${spec.name}:</strong> ${spec.description}<span class="species-req-row">${reqHtml}${buyHtml}</span>`;
+      el.querySelectorAll('[data-buy]').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (b.dataset.buy === 'chitin') this.buySpiderWithChitin(spec.id);
+          else if (!this.starsAvailable()) this.showHint(t('shop_stars_tg_only'));
+          else this.buyWithStars(`spider_${spec.id}`);
+        });
+      });
     }
 
     getSpecies() {
       return SPIDER_SPECIES[this.speciesId] || SPIDER_SPECIES.orb;
+    }
+
+    /** Difficulty level: the wave in Endless; in Daily/Campaign (few waves) it grows with catches. */
+    getPaceLevel() {
+      if (this.mode === 'endless' || this.mode === 'classic' || !this.mode) return this.wave;
+      const bonus = this.mode === 'campaign' && this.campaignLevel ? (this.campaignLevel.paceBonus || 0) : 0;
+      return Math.max(this.wave, 1 + Math.floor(this.caught / 3)) + bonus;
+    }
+
+    /** Insect speed multiplier: gentle start, +5%/level to level 10, then +2%/level, up to x1.9. */
+    getWaveSpeedMult(waveNum = this.getPaceLevel()) {
+      const w = Math.max(1, waveNum);
+      const early = 0.92 + Math.min(9, w - 1) * 0.05;
+      const late = Math.max(0, w - 10) * 0.02;
+      return Math.min(1.9, early + late);
     }
 
     isBossWave(waveNum = this.wave) {
@@ -1882,9 +2965,11 @@
           this.openSettingsModal(true);
         });
       }
-      const btnSettingsHud = document.getElementById('btnSettingsHud');
+      const btnSettingsHud = document.getElementById('btnPauseSettings');
       if (btnSettingsHud) {
         btnSettingsHud.addEventListener('click', () => {
+          this.returnToPause = true;
+          this.pauseOverlayEl.classList.add('hidden');
           this.sfx.haptic('light');
           this.openSettingsModal(false);
         });
@@ -1894,6 +2979,7 @@
         btnCloseSettings.addEventListener('click', () => {
           this.sfx.haptic('light');
           this.closeSettingsModal();
+          this.reopenPauseIfNeeded();
         });
       }
       const btnSettingsLang = document.getElementById('btnSettingsLang');
@@ -1927,7 +3013,11 @@
       }
       const btnShareRef = document.getElementById('btnShareRef');
       if (btnShareRef) {
-        btnShareRef.addEventListener('click', () => this.shareReferralLink());
+        btnShareRef.addEventListener('click', () => this.inviteFriend());
+      }
+      const btnInvite = document.getElementById('btnInvite');
+      if (btnInvite) {
+        btnInvite.addEventListener('click', () => this.inviteFriend());
       }
 
       // Show saved best score on start screen
@@ -1942,6 +3032,9 @@
       this.updateMetaUI();
       this.computeOfflineCatch();
       this.syncFromTelegramCloud();
+      this.syncReferralBonus();
+      this.syncCampaignProgress();
+      this.loadStarCatalog().then(() => this.syncStarPurchases());
 
       // Offline claim & Nest upgrade
       document.getElementById('btnClaimOffline').addEventListener('click', () => this.claimOfflineCatch());
@@ -1971,8 +3064,37 @@
         if (nextLvl) this.startCampaignLevel(nextLvl);
       });
       document.getElementById('btnVictoryMenu').addEventListener('click', () => {
-        this.openCampaignModal();
+        this.openCampaignModal(this.campaignLevel ? chapterOfLevel(this.campaignLevel.id) : undefined);
       });
+      const prevCh = document.getElementById('btnChapterPrev');
+      const nextCh = document.getElementById('btnChapterNext');
+      if (prevCh) prevCh.addEventListener('click', () => this.changeCampaignChapter(-1));
+      if (nextCh) nextCh.addEventListener('click', () => this.changeCampaignChapter(1));
+      const dotsEl = document.getElementById('campaignChapterDots');
+      if (dotsEl) {
+        dotsEl.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-chapter]');
+          if (b) this.changeCampaignChapter(Number(b.dataset.chapter) - (this.campaignChapterId || 1));
+        });
+      }
+      // Horizontal swipe on the map switches chapters
+      if (this.campaignWebMapEl) {
+        let sx = null;
+        let sy = 0;
+        this.campaignWebMapEl.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; });
+        this.campaignWebMapEl.addEventListener('pointerup', (e) => {
+          if (sx === null) return;
+          const dx = e.clientX - sx;
+          const dy = e.clientY - sy;
+          sx = null;
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            this.suppressNodeClick = true;
+            setTimeout(() => { this.suppressNodeClick = false; }, 0);
+            this.changeCampaignChapter(dx < 0 ? 1 : -1);
+          }
+        });
+        this.campaignWebMapEl.addEventListener('pointercancel', () => { sx = null; });
+      }
 
       window.addEventListener('beforeunload', () => this.saveProfile());
 
@@ -1994,6 +3116,7 @@
         if (this.gameOverOverlayEl.classList.contains('hidden') && this.upgradeOverlayEl.classList.contains('hidden')) {
           this.pausedForModal = false;
         }
+        this.reopenPauseIfNeeded();
       });
 
       // Tool buttons
@@ -2018,30 +3141,37 @@
         this.sfx.haptic('light');
         this.openShopModal();
       });
+      document.getElementById('btnCloseSpiders').addEventListener('click', () => this.closeSpidersModal());
       document.getElementById('btnCloseShop').addEventListener('click', () => {
         this.shopOverlayEl.classList.add('hidden');
         this.overlayEl.classList.remove('hidden');
       });
       document.getElementById('btnSaveCard').addEventListener('click', () => this.exportWebShareCard());
 
-      // Reset button — opens spider selector so player can switch newly unlocked species
-      document.getElementById('btnReset').addEventListener('click', () => {
-        this.sfx.haptic('medium');
-        this.sfx.stopAmbient();
-        this.upgradeOverlayEl.classList.add('hidden');
-        this.gameOverOverlayEl.classList.add('hidden');
-        this.campaignOverlayEl.classList.add('hidden');
-        this.victoryOverlayEl.classList.add('hidden');
-        this.shopOverlayEl.classList.add('hidden');
-        if (this.langOverlayEl) this.langOverlayEl.classList.add('hidden');
-        if (this.settingsOverlayEl) this.settingsOverlayEl.classList.add('hidden');
-        this.running = false;
-        this.pausedForModal = false;
-        this.renderSpiderPicker();
-        this.updateMetaUI();
-        this.resetGame('classic');
-        this.overlayEl.classList.remove('hidden');
+      // Pause / in-game menu
+      document.getElementById('btnPause').addEventListener('click', () => {
+        this.sfx.haptic('light');
+        this.openPauseMenu();
       });
+      document.getElementById('btnResume').addEventListener('click', () => {
+        this.sfx.haptic('light');
+        this.resumeFromPause();
+      });
+      document.getElementById('btnRestart').addEventListener('click', () => {
+        this.sfx.haptic('medium');
+        this.restartRun();
+      });
+      document.getElementById('btnPauseLeaderboard').addEventListener('click', () => {
+        this.sfx.haptic('light');
+        this.returnToPause = true;
+        this.pauseOverlayEl.classList.add('hidden');
+        this.openLeaderboardModal(this.mode === 'daily' ? 'daily' : 'weekly');
+      });
+      document.getElementById('btnMainMenu').addEventListener('click', () => this.goHome());
+      document.getElementById('btnGameOverMenu').addEventListener('click', () => this.goHome());
+
+      // Telegram BackButton (also Android system back) + Escape key: one step back
+      this.bindBackNavigation();
 
       // Start Classic button
       document.getElementById('btnStart').addEventListener('click', () => {
@@ -2129,8 +3259,11 @@
 
       // Also honor CSS env(safe-area-inset-*) if larger than JS values
       const root = document.documentElement;
-      root.style.setProperty('--safe-top', `max(${Math.round(top)}px, calc(var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px)))`);
-      root.style.setProperty('--safe-bottom', `max(${Math.round(bottom)}px, calc(var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + var(--tg-content-safe-area-inset-bottom, 0px)))`);
+      const safeTopCss = `max(${Math.round(top)}px, calc(var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px)))`;
+      const safeBottomCss = `max(${Math.round(bottom)}px, calc(var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + var(--tg-content-safe-area-inset-bottom, 0px)))`;
+      // Re-setting identical custom properties restyles every element using them (incl. blurred panels)
+      if (root.style.getPropertyValue('--safe-top') !== safeTopCss) root.style.setProperty('--safe-top', safeTopCss);
+      if (root.style.getPropertyValue('--safe-bottom') !== safeBottomCss) root.style.setProperty('--safe-bottom', safeBottomCss);
 
       // Measure actual resolved pixel values for canvas anchors
       const probe = document.createElement('div');
@@ -2171,9 +3304,15 @@
       this.width = Math.max(300, Math.round(rect.width));
       this.height = Math.max(480, Math.round(rect.height));
 
-      this.canvas.width = Math.round(this.width * this.dpr);
-      this.canvas.height = Math.round(this.height * this.dpr);
-      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      // Assigning canvas.width/height clears the canvas even with the same value. Telegram fires
+      // viewportChanged very often on phones, so only touch the backing store on a real change.
+      const pxW = Math.round(this.width * this.dpr);
+      const pxH = Math.round(this.height * this.dpr);
+      if (this.canvas.width !== pxW || this.canvas.height !== pxH) {
+        this.canvas.width = pxW;
+        this.canvas.height = pxH;
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      }
 
       // Re-init if significant layout change before playing
       if (Math.abs(oldW - this.width) > 20 || Math.abs(oldH - this.height) > 20) {
@@ -2213,6 +3352,7 @@
       this.campaignThreadsUsed = 0;
       this.campaignTypeCount = 0;
       this.campaignPeakCombo = 0;
+      this.campaignHeartsLost = 0;
       this.campaignTimeLeft = lvl && lvl.timeLimit ? lvl.timeLimit : 0;
 
       this.score = 0;
@@ -2225,7 +3365,7 @@
       this.escapesCounter = 0;
       this.activeBoss = null;
 
-      this.maxSilk = 100 + (this.profile.nestLevel || 0) * 10;
+      this.maxSilk = 100 + this.getNestLevel() * 10;
       this.silk = this.maxSilk;
       this.silkRegen = 2.6 * sp.silkRegenMult * (dailyMod ? dailyMod.silkMult : 1.0);
       this.stickyMult = sp.stickyMult;
@@ -2297,13 +3437,24 @@
       }
     }
 
+    // Write to the DOM only when the value changed: rewriting identical text every frame forces
+    // re-layout/repaint of the blurred HUD panels and makes them flicker on mobile WebViews.
+    setTextIfChanged(el, value) {
+      // Compare with the last value we wrote (not textContent): icons.js turns emoji into SVG,
+      // so textContent no longer matches and the HUD would be rewritten every frame (flicker).
+      if (el && el._lastText !== value) {
+        el._lastText = value;
+        el.textContent = value;
+      }
+    }
+
     updateHUD() {
-      this.scoreEl.textContent = String(this.score);
+      this.setTextIfChanged(this.scoreEl, String(this.score));
       if (this.mode === 'daily') {
         const secs = Math.max(0, Math.ceil(this.dailyTimeLeft));
         const mm = Math.floor(secs / 60);
         const ss = String(secs % 60).padStart(2, '0');
-        this.waveEl.textContent = t('hud_daily_timer', { mm, ss });
+        this.setTextIfChanged(this.waveEl, t('hud_daily_timer', { mm, ss }));
       } else if (this.mode === 'campaign' && this.campaignLevel) {
         const lvl = this.campaignLevel;
         let status = t('hud_campaign_prefix', { id: lvl.id });
@@ -2322,29 +3473,33 @@
         } else if (lvl.targetCombo) {
           status += ` · x${this.campaignPeakCombo}/${lvl.targetCombo}`;
         }
-        this.waveEl.textContent = status;
+        this.setTextIfChanged(this.waveEl, status);
       } else {
-        this.waveEl.textContent = this.isBossWave()
+        this.setTextIfChanged(this.waveEl, this.isBossWave()
           ? t('hud_boss_wave', { wave: this.wave })
-          : t('hud_wave_progress', { wave: this.wave, caught: this.waveCaught, target: this.waveTarget });
+          : t('hud_wave_progress', { wave: this.wave, caught: this.waveCaught, target: this.waveTarget }));
       }
-      this.heartsEl.textContent =
-        '♥'.repeat(Math.max(0, this.hearts)) + '♡'.repeat(Math.max(0, this.maxHearts - this.hearts));
+      this.setTextIfChanged(this.heartsEl,
+        '♥'.repeat(Math.max(0, this.hearts)) + '♡'.repeat(Math.max(0, this.maxHearts - this.hearts)));
 
       const pct = Math.max(0, Math.min(100, Math.round((this.silk / this.maxSilk) * 100)));
-      this.silkTextEl.textContent = pct + '%';
-      this.silkBarEl.style.width = pct + '%';
+      this.setTextIfChanged(this.silkTextEl, pct + '%');
+      if (this.lastSilkPct !== pct) {
+        this.lastSilkPct = pct;
+        this.silkBarEl.style.width = pct + '%';
+      }
 
       if (this.combo >= 2) {
-        this.comboEl.textContent = 'x' + this.combo;
-        this.comboEl.classList.remove('hidden');
-      } else {
+        this.setTextIfChanged(this.comboEl, 'x' + this.combo);
+        if (this.comboEl.classList.contains('hidden')) this.comboEl.classList.remove('hidden');
+      } else if (!this.comboEl.classList.contains('hidden')) {
         this.comboEl.classList.add('hidden');
       }
     }
 
     damageHeart(reasonText) {
       this.hearts = Math.max(0, this.hearts - 1);
+      this.campaignHeartsLost = (this.campaignHeartsLost || 0) + 1;
       this.updateHUD();
       if (this.mode === 'campaign' && this.campaignLevel && this.campaignLevel.noDamage) {
         this.triggerGameOver(t('reason_no_damage'));
@@ -2437,8 +3592,17 @@
     }
 
     spawnBoss() {
-      const spec = INSECT_SPECS.hornet_boss;
-      const maxHp = 3 + Math.floor(this.wave / 5) - 1;
+      const campBossMap = this.mode === 'campaign' && this.campaignLevel ? this.campaignLevel.bossMap : null;
+      const bossData = (campBossMap && CONTENT.BOSSES[campBossMap]) || null;
+      const spec = bossData
+        ? Object.assign({}, INSECT_SPECS.hornet_boss, { color: bossData.color })
+        : INSECT_SPECS.hornet_boss;
+      const bossIndex = Math.max(1, Math.floor(this.wave / 5));
+      const campLvl = this.mode === 'campaign' ? this.campaignLevel : null;
+      const maxHp = campLvl && campLvl.bossHp ? campLvl.bossHp : Math.min(12, 3 + (bossIndex - 1) * 2);
+      const bossSpeed = spec.speed * (campLvl && campLvl.bossSpeedMult
+        ? campLvl.bossSpeedMult
+        : Math.min(1.5, 1 + (bossIndex - 1) * 0.08));
       const startX = -24;
       const startY = this.height * 0.34;
       const boss = {
@@ -2446,7 +3610,7 @@
         spec,
         x: startX,
         y: startY,
-        vx: spec.speed,
+        vx: bossSpeed,
         vy: 14,
         state: 'flying',
         trappedSeg: null,
@@ -2457,13 +3621,108 @@
         maxHp,
         immuneTimer: 0.3,
         wingPhase: 0,
-        wobblePhase: 0
+        wobblePhase: 0,
+        baseSpeed: bossSpeed,
+        bossMap: campBossMap || 1,
+        trick: bossData ? bossData.trick : null,
+        trickTimer: 3,
+        trickActive: 0,
+        shieldUp: bossData && bossData.trick === 'shield',
+        artKey: campBossMap && campBossMap > 1 && ART_FILES['in_boss_' + campBossMap] ? 'in_boss_' + campBossMap : null
       };
       this.insects.push(boss);
       this.activeBoss = boss;
       this.sfx.playBossRoar();
       this.updateBossHUD();
-      this.showHint(t('hint_boss_spawn'), 5);
+      const bossName = boss.bossMap > 1 ? t(`boss_${boss.bossMap}_name`) : t('insect_hornet_boss');
+      const nameEl = document.querySelector('#bossHud .boss-name');
+      if (nameEl) nameEl.textContent = '👑 ' + bossName.toUpperCase();
+      this.showHint(campBossMap && campBossMap > 1
+        ? t('hint_boss_spawn_named', { name: bossName, trick: t(`boss_${campBossMap}_trick`) })
+        : t('hint_boss_spawn'), 5);
+    }
+
+    /** Boss special moves (map bosses): dash, summon, fade, blink, shield regen, decoys, queen (dash + wasps). */
+    updateBossTrick(ins, dt) {
+      if (ins.trickActive > 0) {
+        ins.trickActive -= dt;
+        if (ins.trick === 'fade') ins.immuneTimer = Math.max(ins.immuneTimer, 0.1);
+      }
+      ins.trickTimer -= dt;
+      if (ins.trickTimer > 0) return;
+      const minY = 120 + this.safeTop;
+      const maxY = Math.max(minY + 140, this.height - 140 - this.safeBottom);
+      switch (ins.trick) {
+        case 'dash':
+          ins.trickActive = 0.8;
+          ins.trickTimer = 4.2;
+          this.spawnParticles(ins.x, ins.y, '#bfe8ff', 10);
+          break;
+        case 'summon':
+        case 'queen': {
+          const kind = ins.trick === 'queen' ? 'wasp' : 'fly';
+          const flying = this.insects.filter((x) => x.state === 'flying' && !x.spec.isBoss).length;
+          for (let k = 0; k < 2 && flying + k < 6; k++) this.spawnMinion(kind, ins.x, ins.y, null);
+          if (ins.trick === 'queen') ins.trickActive = 0.8;
+          ins.trickTimer = ins.trick === 'queen' ? 5 : 6;
+          break;
+        }
+        case 'fade':
+          ins.trickActive = 2.2;
+          ins.trickTimer = 5.5;
+          break;
+        case 'blink':
+          this.spawnParticles(ins.x, ins.y, '#3fe0a0', 14);
+          ins.x = this.width * (0.2 + Math.random() * 0.6);
+          ins.y = minY + Math.random() * (maxY - minY);
+          ins.vx = (Math.random() < 0.5 ? -1 : 1) * Math.abs(ins.vx || ins.baseSpeed);
+          ins.immuneTimer = 0.5;
+          this.spawnParticles(ins.x, ins.y, '#3fe0a0', 14);
+          ins.trickTimer = 5;
+          break;
+        case 'shield':
+          if (!ins.shieldUp) {
+            ins.shieldUp = true;
+            this.addFloatingText(ins.x, ins.y - 18, t('float_shield_up'), '#ffe6a8');
+          }
+          ins.trickTimer = 6;
+          break;
+        case 'decoy': {
+          const decoys = this.insects.filter((x) => x.decoy).length;
+          for (let k = 0; k < 2 && decoys + k < 4; k++) this.spawnMinion('fly', ins.x, ins.y, ins);
+          ins.trickTimer = 7;
+          break;
+        }
+        default:
+          ins.trickTimer = 999;
+      }
+    }
+
+    /** Extra insect launched by a boss; with `ghostOf` it is a harmless decoy that looks like the boss. */
+    spawnMinion(type, x, y, ghostOf) {
+      const base = INSECT_SPECS[type];
+      const spec = ghostOf ? Object.assign({}, base, { radius: 12, score: 25, silk: 12, color: ghostOf.spec.color }) : base;
+      const ang = Math.random() * Math.PI * 2;
+      this.insects.push({
+        type,
+        spec,
+        x,
+        y,
+        vx: Math.cos(ang) * base.speed,
+        vy: Math.sin(ang) * base.speed * 0.6,
+        state: 'flying',
+        trappedSeg: null,
+        trappedT: 0.5,
+        escapeLeft: base.escapeTime,
+        maxEscape: base.escapeTime,
+        immuneTimer: 0.6,
+        wingPhase: Math.random() * 6,
+        wobblePhase: Math.random() * 6,
+        decoy: Boolean(ghostOf),
+        artKey: ghostOf ? ghostOf.artKey || 'in_hornet_boss' : null,
+        spriteScale: ghostOf ? 3.6 : null,
+        alpha: ghostOf ? 0.55 : 1
+      });
     }
 
     triggerGameOver(reason) {
@@ -2472,6 +3731,18 @@
       this.pointer.active = false;
       this.saveBestScore(this.score);
       this.submitScoreToServer();
+
+      const runReward = this.mode === 'campaign' ? 0 : Math.floor(this.score / RUN_SCORE_PER_CHITIN);
+      const rewardEl = document.getElementById('runReward');
+      if (runReward > 0) {
+        this.profile.chitin = (this.profile.chitin || 0) + runReward;
+        this.saveProfile();
+        this.updateMetaUI();
+      }
+      if (rewardEl) {
+        rewardEl.classList.toggle('hidden', runReward <= 0);
+        if (runReward > 0) setChitinText(rewardEl, t('run_reward', { chitin: runReward }));
+      }
 
       setChitinText(document.getElementById('gameOverReason'), reason || t('gameover_reason_default'));
       document.getElementById('finalScore').textContent = String(this.score);
@@ -2487,13 +3758,61 @@
       this.gameOverOverlayEl.classList.remove('hidden');
     }
 
-    shareResult() {
+    // Upload a share payload to the backend, which prepares an inline message (Bot API
+    // savePreparedInlineMessage); then Telegram shows its native chat picker. Returns true if handled.
+    async shareViaTelegram(kind, extra = {}) {
+      const tg = this.sfx.tg;
+      if (!tg || !tg.initData || typeof tg.isVersionAtLeast !== 'function' || !tg.isVersionAtLeast('8.0')) {
+        return false;
+      }
+      if (this.shareInFlight) return true;
+      this.shareInFlight = true;
+      this.showHint(t('share_preparing'), 2);
+      try {
+        const res = await fetch('/api/share', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            initData: tg.initData,
+            kind,
+            title: t('card_share_title'),
+            caption: t('share_text', { score: this.score, wave: this.wave, caught: this.caught }),
+            buttonText: t('share_play_button'),
+            ...extra
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data.ok && data.preparedMessageId && typeof tg.shareMessage === 'function') {
+          tg.shareMessage(data.preparedMessageId, (sent) => {
+            if (sent) this.showHint(t('share_sent_hint'));
+          });
+          return true;
+        }
+        // Could not prepare a message: at least let the player save the card image
+        if (data.imageUrl && typeof tg.downloadFile === 'function') {
+          tg.downloadFile({ url: data.imageUrl, file_name: `silkbound-${this.score}.jpg` });
+          return true;
+        }
+        this.showHint(t('share_failed_hint'));
+        return kind === 'card';
+      } catch (_) {
+        this.showHint(t('share_failed_hint'));
+        return kind === 'card';
+      } finally {
+        this.shareInFlight = false;
+      }
+    }
+
+    async shareResult() {
       const msg = t('share_text', { score: this.score, wave: this.wave, caught: this.caught });
-      if (this.sfx.tg && typeof this.sfx.tg.switchInlineQuery === 'function') {
-        try {
-          this.sfx.tg.switchInlineQuery(msg, ['users', 'groups', 'channels']);
-          return;
-        } catch (_) {}
+      if (await this.shareViaTelegram('text')) return;
+      if (this.sfx.tg && typeof this.sfx.tg.openTelegramLink === 'function') {
+        const playLink = `https://t.me/${BOT_USERNAME}/play`;
+        this.openExternalLink(
+          `https://t.me/share/url?url=${encodeURIComponent(playLink)}&text=${encodeURIComponent(msg)}`,
+          true
+        );
+        return;
       }
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(msg).then(() => {
@@ -2777,7 +4096,7 @@
 
       const spec = INSECT_SPECS[type];
       const modSpeed = this.mode === 'daily' ? this.dailyInfo.modifier.speedMult : 1.0;
-      const waveSpeedBoost = (1 + Math.min(0.45, (this.wave - 1) * 0.06)) * modSpeed;
+      const waveSpeedBoost = this.getWaveSpeedMult() * modSpeed;
       const fromLeft = rng() < 0.5;
       const minY = 120 + this.safeTop;
       const maxY = Math.max(minY + 140, this.height - 130 - this.safeBottom);
@@ -2809,12 +4128,12 @@
 
     updateInsects(dt) {
       this.spawnTimer -= dt;
-      const maxInsects = this.isBossWave() ? 3 : Math.min(8, 3 + Math.floor(this.caught / 5));
+      const maxInsects = this.isBossWave() ? 3 : Math.min(10, 3 + Math.floor((this.getPaceLevel() - 1) / 2));
       if (this.spawnTimer <= 0 && this.insects.length < maxInsects) {
         this.spawnInsect();
         const baseInterval = this.isBossWave()
           ? 3.2
-          : Math.max(1.05, 2.35 - this.caught * 0.04);
+          : Math.max(0.8, 2.5 - (this.getPaceLevel() - 1) * 0.12);
         this.spawnTimer = baseInterval * (0.75 + Math.random() * 0.5);
       }
 
@@ -2853,7 +4172,7 @@
 
           // Normalize speed softly
           const curSpeed = Math.hypot(ins.vx, ins.vy) || 1;
-          const desired = ins.spec.speed;
+          const desired = (ins.baseSpeed || ins.spec.speed) * (ins.trickActive > 0 && (ins.trick === 'dash' || ins.trick === 'queen') ? 2.1 : 1);
           const nextSpeed = curSpeed + (desired - curSpeed) * Math.min(1, dt * 2.5);
           ins.vx = (ins.vx / curSpeed) * nextSpeed;
           ins.vy = (ins.vy / curSpeed) * nextSpeed;
@@ -2871,6 +4190,7 @@
 
           // Boss banks back into the arena instead of despawning off-screen
           if (ins.spec.isBoss) {
+            if (ins.trick) this.updateBossTrick(ins, dt);
             const bossMinY = 110 + this.safeTop;
             const bossMaxY = Math.max(bossMinY + 140, this.height - 130 - this.safeBottom);
             if (ins.x < -30 && ins.vx < 0) {
@@ -2912,8 +4232,11 @@
           }
 
           // Wasp & Boss chew through thread!
+          if (ins.spec.isBoss && ins.trick === 'drain') {
+            this.silk = Math.max(0, this.silk - dt * 9);
+          }
           if (ins.type === 'wasp' || ins.spec.isBoss) {
-            seg.chewDamage += dt * (ins.spec.isBoss ? 0.36 : 0.32);
+            seg.chewDamage += dt * (ins.spec.isBoss ? (ins.trick === 'burn' ? 0.8 : 0.36) : 0.32);
             if (seg.chewDamage >= 1) {
               this.physics.removeSegment(seg);
               this.physics.pruneOrphanNodes();
@@ -3115,6 +4438,19 @@
       }
 
       // Boss multi-hit wrapping
+      if (ins.spec.isBoss && ins.shieldUp) {
+        ins.shieldUp = false;
+        ins.trickTimer = 6;
+        this.sfx.playSnap();
+        this.spawnParticles(ins.x, ins.y, '#e6d3a3', 16);
+        this.addFloatingText(ins.x, ins.y - 18, t('float_shield_broken'), '#ffe6a8');
+        ins.state = 'flying';
+        ins.trappedSeg = null;
+        ins.immuneTimer = 1.0;
+        ins.vx = (Math.random() < 0.5 ? -1 : 1) * (ins.baseSpeed || ins.spec.speed) * 1.15;
+        ins.vy = (Math.random() - 0.5) * 80;
+        return;
+      }
       if (ins.spec.isBoss) {
         ins.hp = Math.max(0, ins.hp - (sp.bossDamage || 1));
         if (ins.hp > 0) {
@@ -3270,7 +4606,7 @@
       this.floatingTexts.push({
         x,
         y,
-        text,
+        text: global.SilkIcons ? global.SilkIcons.stripEmoji(text) : text,
         color,
         life: 1.0,
         maxLife: 1.0
@@ -3288,7 +4624,7 @@
         if (this.dailyTimeLeft <= 0) {
           this.dailyTimeLeft = 0;
           this.updateHUD();
-          this.profile.chitin = (this.profile.chitin || 0) + 15;
+          this.profile.chitin = (this.profile.chitin || 0) + DAILY_CHITIN_REWARD;
           this.saveProfile();
           this.updateMetaUI();
           this.sfx.playWaveClear();
@@ -3501,6 +4837,76 @@
         ctx.fill();
       }
 
+      // 2b. Biome weather: rain + lightning (storm) or slow snowfall (frost); stateless, driven by time
+      if (biome.weather === 'rain') {
+        ctx.strokeStyle = 'rgba(180, 205, 240, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i < 46; i++) {
+          const fx = (i * 0.6180339) % 1;
+          const x = (fx * (this.width + 80) + this.time * 70) % (this.width + 80) - 40;
+          const y = (((i * 0.37) % 1) * this.height + this.time * (620 + (i % 5) * 60)) % (this.height + 40) - 20;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - 5, y + 16);
+        }
+        ctx.stroke();
+        const ph = this.time % 9.3;
+        if (ph < 0.22) {
+          ctx.fillStyle = `rgba(210, 225, 255, ${(ph < 0.07 || (ph > 0.13 && ph < 0.2)) ? 0.16 : 0.05})`;
+          ctx.fillRect(0, 0, this.width, this.height);
+        }
+      } else if (biome.weather === 'snow') {
+        ctx.fillStyle = 'rgba(235, 248, 255, 0.55)';
+        for (let i = 0; i < 40; i++) {
+          const seed = (i * 0.6180339) % 1;
+          const y = (((i * 0.433) % 1) * this.height + this.time * (22 + (i % 4) * 9)) % (this.height + 20) - 10;
+          const x = seed * this.width + Math.sin(this.time * 0.8 + i) * 14;
+          ctx.beginPath();
+          ctx.arc(x, y, 1 + (i % 3) * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (biome.weather === 'fog') {
+        for (let i = 0; i < 6; i++) {
+          const x = ((i * 0.37 + this.time * (0.012 + i * 0.003)) % 1.4 - 0.2) * this.width;
+          const y = this.height * (0.25 + (i % 3) * 0.25);
+          const r = 120 + (i % 3) * 50;
+          const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+          g.addColorStop(0, `rgba(${biome.moteRgb}, 0.07)`);
+          g.addColorStop(1, `rgba(${biome.moteRgb}, 0)`);
+          ctx.fillStyle = g;
+          ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+      } else if (biome.weather) {
+        // dust drifts sideways, spores/bubbles float up, embers rise and flicker
+        const up = biome.weather !== 'dust';
+        const n = biome.weather === 'dust' ? 34 : 26;
+        for (let i = 0; i < n; i++) {
+          const seed = (i * 0.6180339) % 1;
+          const sp = 14 + (i % 5) * 7;
+          let x;
+          let y;
+          if (up) {
+            y = this.height + 10 - ((((i * 0.433) % 1) * this.height + this.time * sp) % (this.height + 20));
+            x = seed * this.width + Math.sin(this.time * 0.9 + i) * 10;
+          } else {
+            x = ((seed * this.width) + this.time * (30 + sp)) % (this.width + 20) - 10;
+            y = ((i * 0.433) % 1) * this.height + Math.sin(this.time + i) * 6;
+          }
+          const flick = biome.weather === 'embers' ? 0.35 + 0.35 * Math.abs(Math.sin(this.time * 3 + i)) : 0.4;
+          ctx.fillStyle = biome.weather === 'embers' ? `rgba(255, ${120 + (i % 4) * 25}, 60, ${flick})` : `rgba(${biome.moteRgb}, ${flick})`;
+          ctx.beginPath();
+          if (biome.weather === 'bubbles') {
+            ctx.strokeStyle = `rgba(${biome.moteRgb}, 0.35)`;
+            ctx.lineWidth = 1;
+            ctx.arc(x, y, 2 + (i % 3), 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            ctx.arc(x, y, biome.weather === 'dust' ? 0.9 : 1.3 + (i % 3) * 0.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
       // 3. Firefly lure beacons
       for (const l of this.lures) {
         const a = Math.min(1, l.life / 1.5);
@@ -3527,6 +4933,10 @@
         if (isElastic) {
           ctx.strokeStyle = `rgba(246, 196, 83, ${0.65 + stress * 0.3})`;
           ctx.lineWidth = 2.4;
+        } else if (skin.aurora) {
+          const hue = 165 + 120 * (0.5 + 0.5 * Math.sin(this.time * 0.9 + (s.a.x - s.a.y) * 0.012));
+          ctx.strokeStyle = `hsla(${hue}, 85%, 76%, ${0.62 + stress * 0.34})`;
+          ctx.lineWidth = 1.9;
         } else if (skin.rainbow) {
           const hue = (this.time * 45 + (s.a.x + s.a.y) * 0.25) % 360;
           ctx.strokeStyle = `hsla(${hue}, 88%, 74%, ${0.62 + stress * 0.34})`;
@@ -3816,9 +5226,11 @@
       }
 
       // Painted sprite (head faces +x after the extra 90° turn); wing flutter = slight squash
-      const insectKey = 'in_' + ins.type;
+      const insectKey = ins.artKey && artReady(ins.artKey) ? ins.artKey : 'in_' + ins.type;
+      if (ins.alpha && ins.alpha < 1) ctx.globalAlpha *= ins.alpha;
+      if (ins.trick === 'fade' && ins.trickActive > 0) ctx.globalAlpha *= 0.18;
       if (artReady(insectKey)) {
-        const size = ins.spec.radius * (INSECT_SPRITE_SCALE[ins.type] || 4.4);
+        const size = ins.spec.radius * (ins.spriteScale || INSECT_SPRITE_SCALE[ins.type] || 4.4);
         const flutter = ins.state === 'flying' ? 1 + Math.sin(ins.wingPhase) * 0.07 : 1;
         ctx.rotate(Math.PI / 2);
         ctx.scale(flutter, 1);
@@ -4011,19 +5423,38 @@
     }
 
     loop(now) {
-      const dt = Math.min(0.033, (now - this.lastFrame) / 1000);
+      // Schedule the next frame first: an exception in one frame must never stop the game for good
+      requestAnimationFrame((t) => this.loop(t));
+      const dt = Math.max(0, Math.min(0.033, (now - this.lastFrame) / 1000 || 0));
       this.lastFrame = now;
       this.time += dt;
 
-      this.physics.step(this.time);
-      if (this.running && !this.pausedForModal) {
-        this.updateInsects(dt);
-        this.updateSpider(dt);
+      try {
+        this.physics.step(this.time);
+        if (this.running && !this.pausedForModal) {
+          this.updateInsects(dt);
+          this.updateSpider(dt);
+        }
+        this.updateEffects(dt);
+      } catch (err) {
+        this.reportFrameError('update', err);
       }
-      this.updateEffects(dt);
-      this.render();
+      try {
+        this.render();
+      } catch (err) {
+        this.reportFrameError('render', err);
+        try {
+          this.ctx.restore();
+          this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+          this.ctx.globalAlpha = 1;
+        } catch (_) {}
+      }
+    }
 
-      requestAnimationFrame((t) => this.loop(t));
+    reportFrameError(where, err) {
+      this.frameErrors = (this.frameErrors || 0) + 1;
+      if (global.SilkErrors) global.SilkErrors.report('frame-' + where, err && err.message, err && err.stack);
+      if (this.frameErrors === 1) console.error('Silkbound frame error', err);
     }
   }
 

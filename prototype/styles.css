@@ -379,6 +379,7 @@ html, body {
 /* Settings Corner Button & Modal */
 .settings-corner-btn {
   position: absolute;
+  z-index: 2;
   top: 14px;
   left: 14px;
   width: 34px;
@@ -636,6 +637,7 @@ html, body {
 /* Language Switcher Button & Modal Grid */
 .lang-btn {
   position: absolute;
+  z-index: 2;
   top: 14px;
   right: 14px;
   display: inline-flex;
@@ -1465,6 +1467,8 @@ html, body {
 .web-node.biome-garden { border-color: rgba(124, 196, 255, 0.55); }
 .web-node.biome-greenhouse { border-color: rgba(126, 245, 196, 0.55); }
 .web-node.biome-neon { border-color: rgba(255, 92, 178, 0.65); }
+.web-node.biome-storm { border-color: rgba(170, 190, 255, 0.6); }
+.web-node.biome-frost { border-color: rgba(150, 230, 255, 0.65); }
 
 .web-node.done {
   background: radial-gradient(circle at 35% 30%, rgba(32, 118, 92, 0.95), rgba(10, 42, 36, 0.96));
@@ -1858,3 +1862,779 @@ html, body {
   box-shadow: 0 0 10px rgba(255, 92, 114, 0.7);
   transition: width 0.25s ease;
 }
+
+/* ---- Mobile rendering stability ----
+   backdrop-filter layers stacked over a canvas that repaints every frame flicker or vanish
+   in Android Telegram WebViews (and some iOS builds). On touch devices replace the blur with
+   slightly more opaque fills and give the panels their own compositing layers. */
+@media (hover: none) and (pointer: coarse) {
+  :root {
+    --glass: rgba(13, 20, 38, 0.86);
+  }
+
+  *,
+  *::before,
+  *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .overlay {
+    background: rgba(6, 10, 20, 0.9);
+  }
+
+  #gameCanvas,
+  .hud-top,
+  .tool-group,
+  .icon-btn,
+  .hint-pill,
+  .boss-hud {
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    will-change: transform;
+  }
+
+  #gameCanvas,
+  .hud-top,
+  .tool-group {
+    transform: translateZ(0);
+  }
+}
+
+/* ---- Bottom controls: always fit the screen width ---- */
+.hud-bottom {
+  gap: 6px;
+}
+
+.tool-group {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tool-btn {
+  min-width: 0;
+  padding: 9px 4px;
+  gap: 5px;
+}
+
+.tool-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.action-group {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 400px) {
+  .hud-bottom {
+    left: 8px;
+    right: 8px;
+  }
+
+  .tool-group {
+    gap: 3px;
+    padding: 4px;
+  }
+
+  .tool-btn {
+    flex-direction: column;
+    gap: 3px;
+    padding: 6px 2px;
+    font-size: 11px;
+  }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* ---- Pause menu ---- */
+.pause-card h2 {
+  margin-bottom: 4px;
+}
+
+.pause-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+/* ======================================================================
+   Start screen (v2): full-bleed layout, logo art as a darkened hero
+   background, everything fits on one screen without scrolling.
+   ====================================================================== */
+#startOverlay {
+  padding: 0;
+  align-items: stretch;
+  background: var(--bg-bottom);
+}
+
+#startOverlay .start-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 460px;
+  height: 100%;
+  max-height: none;
+  margin: 0 auto;
+  overflow: hidden;
+  padding: calc(10px + var(--safe-top)) 14px calc(12px + var(--safe-bottom));
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  touch-action: none;
+}
+
+/* Logo art behind the title, faded into the page background */
+#startOverlay .start-screen::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 62%;
+  background:
+    linear-gradient(180deg, rgba(6, 10, 22, 0.5) 0%, rgba(6, 10, 22, 0.42) 38%, rgba(8, 12, 24, 0.82) 72%, var(--bg-bottom) 100%),
+    radial-gradient(circle at 50% 42%, rgba(6, 10, 22, 0) 30%, rgba(6, 10, 22, 0.55) 80%),
+    url('assets/ui/start-hero.webp') center 30% / cover no-repeat;
+  pointer-events: none;
+  z-index: 0;
+}
+
+#startOverlay .start-screen > * {
+  position: relative;
+  z-index: 1;
+}
+
+#startOverlay .settings-corner-btn,
+#startOverlay .lang-btn {
+  position: absolute;
+  top: calc(12px + var(--safe-top));
+  z-index: 3;
+  background: rgba(6, 10, 22, 0.45);
+}
+
+/* Hero grows to fill the free space; title sits at its bottom over the art */
+#startOverlay .start-hero {
+  flex: 1 1 auto;
+  min-height: 118px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 44px 0 10px;
+}
+
+#startOverlay .start-hero h1 {
+  font-size: clamp(34px, 11vw, 48px);
+  line-height: 1;
+  margin-bottom: 6px;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85), 0 0 28px rgba(124, 196, 255, 0.35);
+}
+
+#startOverlay .start-hero .subtitle {
+  margin-bottom: 10px;
+  color: #c9d6f2;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+}
+
+#startOverlay .meta-pills-row {
+  margin-bottom: 0;
+}
+
+#startOverlay .best-pill,
+#startOverlay .chitin-pill {
+  margin-bottom: 0;
+  background-color: rgba(6, 10, 22, 0.55);
+}
+
+#startOverlay .offline-banner {
+  flex: 0 0 auto;
+  margin-bottom: 8px;
+  padding: 7px 10px;
+}
+
+/* Spider picker: one row of 6 */
+#startOverlay .spider-picker-label {
+  flex: 0 0 auto;
+  margin-bottom: 6px;
+  font-size: 10px;
+}
+
+#startOverlay .spider-picker {
+  flex: 0 0 auto;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  margin-bottom: 7px;
+}
+
+#startOverlay .spider-card {
+  min-width: 0;
+  gap: 2px;
+  padding: 6px 2px 5px;
+  border-radius: 11px;
+}
+
+#startOverlay .spider-card .sp-dot {
+  width: 34px;
+  height: 34px;
+}
+
+#startOverlay .sp-title {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 9.5px;
+  line-height: 1.1;
+  min-height: 2.2em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  hyphens: manual;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* 2 rows of 3 compact chips (sprite + name) so full names fit in any language */
+#startOverlay .spider-picker {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+#startOverlay .spider-card {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 3px;
+  padding: 4px 3px 4px 2px;
+}
+
+#startOverlay .spider-card .sp-dot {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+}
+
+#startOverlay .sp-title {
+  min-height: 0;
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 340px) {
+  #startOverlay .spider-card .sp-dot {
+    width: 24px;
+    height: 24px;
+  }
+
+  #startOverlay .sp-title {
+    font-size: 9px;
+    letter-spacing: -0.02em;
+  }
+}
+
+@media (min-width: 341px) and (max-width: 370px) {
+  #startOverlay .sp-title {
+    font-size: 9.5px;
+  }
+}
+
+#startOverlay .sp-perk {
+  display: none;
+}
+
+#startOverlay .sp-lock {
+  top: 2px;
+  right: 3px;
+  font-size: 8px;
+}
+
+#startOverlay .species-detail {
+  flex: 0 0 auto;
+  min-height: 0;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+#startOverlay .start-actions {
+  flex: 0 0 auto;
+  gap: 7px;
+}
+
+#startOverlay .start-actions .primary-btn,
+#startOverlay .campaign-btn {
+  padding: 12px 8px;
+}
+
+#startOverlay .daily-btn {
+  padding: 8px 12px;
+}
+
+/* Short screens: tighten everything a bit more */
+@media (max-height: 640px) {
+  #startOverlay .start-hero {
+    min-height: 96px;
+    padding-top: 38px;
+  }
+
+  #startOverlay .start-hero .subtitle {
+    margin-bottom: 6px;
+  }
+
+  #startOverlay .spider-picker-label {
+    display: none;
+  }
+
+  #startOverlay .species-detail {
+    margin-bottom: 8px;
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+
+  #startOverlay .start-actions {
+    gap: 6px;
+  }
+
+  #startOverlay .start-actions .primary-btn,
+  #startOverlay .campaign-btn {
+    padding: 10px 8px;
+  }
+
+  #startOverlay .nest-btn,
+  #startOverlay .shop-btn {
+    padding: 7px 8px;
+  }
+}
+
+/* ===== Icon system (js/icons.js): SVG icons replace system emoji ===== */
+.ic {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  margin: 0 0.12em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+button > .ic:first-child,
+span > .ic:first-child,
+strong > .ic:first-child {
+  margin-left: 0;
+}
+
+.ic-star,
+.ic-crown,
+.ic-trophy,
+.ic-bolt,
+.ic-sparkle {
+  color: #ffd166;
+}
+
+.ic-heart {
+  color: #ff6b81;
+}
+
+.ic-heartOutline {
+  color: rgba(255, 107, 129, 0.55);
+}
+
+.ic-lock {
+  color: #ffc86b;
+}
+
+.ic-check {
+  color: #7ef5c4;
+}
+
+.ic-web,
+.ic-spider {
+  color: #b9d3ff;
+}
+
+.ic-medal.ic-gold { color: #ffd166; }
+.ic-medal.ic-silver { color: #d6e0ee; }
+.ic-medal.ic-bronze { color: #e0a070; }
+
+/* Icon-only buttons: bigger glyph */
+.icon-btn .ic,
+.settings-corner-btn .ic {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  margin: 0;
+}
+
+.lang-btn .ic {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  color: #9ec5ff;
+}
+
+.lang-code-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: rgba(124, 196, 255, 0.14);
+  border: 1px solid rgba(124, 196, 255, 0.3);
+  color: #cfe3ff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+/* Invite-a-friend pill on the start screen */
+.invite-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(126, 245, 196, 0.22), rgba(124, 196, 255, 0.22));
+  border: 1px solid rgba(126, 245, 196, 0.5);
+  color: #c9ffe9;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(126, 245, 196, 0.18);
+  animation: invite-glow 2.8s ease-in-out infinite;
+}
+
+.invite-pill:active {
+  transform: scale(0.96);
+}
+
+.invite-pill .ic-userPlus {
+  color: #7ef5c4;
+}
+
+@keyframes invite-glow {
+  0%, 100% { box-shadow: 0 0 10px rgba(126, 245, 196, 0.12); }
+  50% { box-shadow: 0 0 18px rgba(126, 245, 196, 0.32); }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .invite-pill {
+    animation: none;
+  }
+}
+
+/* ===== Shop v2: sections, chitin + Stars prices ===== */
+.shop-section-title {
+  margin: 6px 2px 0;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.shop-section-title:first-child {
+  margin-top: 0;
+}
+
+.shop-actions {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+button.skin-price {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button.skin-price:active,
+.species-buy-btn:active {
+  transform: scale(0.95);
+}
+
+.skin-price.stars-price,
+.species-buy-btn.stars-price {
+  background: rgba(255, 209, 102, 0.16);
+  color: #ffe08a;
+}
+
+.skin-price.owned {
+  background: rgba(126, 245, 196, 0.2);
+  color: #9ef5d0;
+  cursor: default;
+}
+
+.skin-card {
+  cursor: default;
+}
+
+.skin-meta {
+  min-width: 0;
+}
+
+.supporter-card {
+  border-color: rgba(255, 209, 102, 0.45);
+  background: linear-gradient(135deg, rgba(255, 209, 102, 0.1), rgba(167, 139, 250, 0.1));
+}
+
+.supporter-swatch,
+.chitin-swatch {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: rgba(255, 255, 255, 0.06);
+  width: 26px;
+  height: 26px;
+}
+
+.supporter-swatch .ic {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.chitin-swatch .chitin-icon {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+.shop-sp-dot {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.shop-note {
+  margin: 8px 4px 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* Locked spider: requirement + buy buttons on one row */
+.species-req-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.species-buy {
+  display: inline-flex;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.species-buy-btn {
+  border: 0;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(200, 255, 98, 0.14);
+  color: #d7ff8c;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.supporter-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 209, 102, 0.16);
+  border: 1px solid rgba(255, 209, 102, 0.45);
+  color: #ffe08a;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.supporter-pill.hidden {
+  display: none;
+}
+
+.run-reward {
+  margin: 4px 0 10px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #d7ff8c;
+}
+
+.run-reward.hidden {
+  display: none;
+}
+
+#shopOverlay .shop-list {
+  max-height: min(56vh, 440px);
+}
+
+#shopOverlay .skin-card {
+  padding: 9px 10px;
+}
+
+#shopOverlay button.skin-price {
+  padding: 5px 8px;
+}
+
+.supporter-swatch .ic-gift {
+  color: #ffd166;
+}
+
+/* Campaign chapters */
+.campaign-chapter-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.campaign-chapter-nav h2 { margin: 0; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chapter-arrow {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(180, 215, 255, 0.3);
+  background: rgba(20, 30, 54, 0.8);
+  color: #e9f2ff;
+  font-size: 22px;
+  line-height: 1;
+  padding: 0 0 3px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.chapter-arrow:disabled { opacity: 0.25; cursor: default; }
+.chapter-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 2px 0 6px;
+}
+.chapter-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: rgba(190, 215, 255, 0.35);
+  cursor: pointer;
+}
+.chapter-dot.active { background: #9be8ff; width: 20px; border-radius: 4px; }
+.chapter-dot.locked { background: rgba(190, 215, 255, 0.15); }
+.campaign-web-map { touch-action: pan-y; }
+.campaign-web-map.chapter-swap .campaign-web-svg,
+.campaign-web-map.chapter-swap .campaign-web-nodes { animation: chapterSwap 0.32s ease-out; }
+@keyframes chapterSwap {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+.web-node-stars {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  letter-spacing: -1px;
+  line-height: 1;
+  color: #ffd75e;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+.campaign-detail-stars {
+  margin-top: 4px;
+  font-size: 11px;
+  color: rgba(215, 232, 255, 0.7);
+}
+.stars-row { color: #ffd75e; letter-spacing: 1px; font-size: 13px; }
+.victory-stars {
+  font-size: 34px;
+  letter-spacing: 6px;
+  color: #ffd75e;
+  text-shadow: 0 0 14px rgba(255, 215, 94, 0.55);
+  margin: -4px 0 6px;
+}
+.victory-stars:empty { display: none; }
+
+/* Start screen: 4 main spiders + "all spiders" card */
+#startOverlay .spider-card.spider-more {
+  grid-column: span 2;
+  border-style: solid;
+  border-color: rgba(155, 232, 255, 0.35);
+  background: linear-gradient(135deg, rgba(60, 110, 180, 0.22), rgba(160, 80, 200, 0.18));
+}
+.spider-more-icon { font-size: 18px; line-height: 1; }
+.spider-more-count {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 800;
+  color: #9be8ff;
+  white-space: nowrap;
+}
+
+/* Spiders screen */
+.spiders-card { display: flex; flex-direction: column; max-height: 92vh; }
+.spiders-list { flex: 1 1 auto; overflow-y: auto; min-height: 0; margin-bottom: 8px; }
+.spider-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.spider-grid.boss-grid { grid-template-columns: repeat(5, 1fr); }
+.spider-grid .spider-card { padding: 6px 2px; gap: 2px; min-width: 0; }
+.spider-grid .spider-card .sp-dot { width: 40px; height: 40px; }
+.spider-grid.boss-grid .spider-card .sp-dot { width: 36px; height: 36px; }
+.spider-grid .sp-title { font-size: 9.5px; line-height: 1.1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spider-grid .sp-perk { display: none; }
+.spider-card.focused { box-shadow: 0 0 0 2px rgba(155, 232, 255, 0.8); }
+.spider-card.boss-spider { border-color: rgba(255, 120, 190, 0.35); background: rgba(255, 80, 160, 0.06); }
+.species-buy-btn:disabled { opacity: 0.45; cursor: default; }
+
+/* Coming soon map */
+.campaign-web-map.coming-soon .campaign-web-svg { opacity: 0.35; filter: grayscale(0.6); }
+.coming-soon-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(10, 16, 32, 0.85);
+  border: 1px dashed rgba(155, 232, 255, 0.45);
+  color: #dff4ff;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.coming-soon-icon { font-size: 28px; }
+#campaignSubtitle { font-size: 11.5px; line-height: 1.35; margin: 2px 0 8px; }
+.spiders-card .wave-badge { align-self: center; }
+.spider-card.boss-spider.locked { opacity: 0.75; }
+.spider-card.boss-spider.locked .sp-dot { filter: grayscale(0.55) brightness(0.75); }
+.spider-card.boss-spider.locked.buyable { opacity: 1; border-style: solid; border-color: rgba(255, 215, 94, 0.6); }
+.spider-card.boss-spider.locked.buyable .sp-dot { filter: none; }

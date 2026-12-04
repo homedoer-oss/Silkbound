@@ -7,6 +7,55 @@
 //   Variables     WEBAPP_URL, ASSETS_ORIGIN
 //   Secrets       BOT_TOKEN, WEBHOOK_SECRET
 
+// ---- Telegram Stars shop (prices are authoritative here; the game shows them from /api/stars/catalog) ----
+// kind: skin | spider (permanent, restorable) · chitin (consumable) · supporter (permanent + one-time chitin)
+const STAR_PRODUCTS = {
+  // Skins are sold only for chitin + Stars together: `chitin` is taken from the player's balance in the game
+  skin_mint: { stars: 5, chitin: 100, kind: 'skin', item: 'mint', title: 'Mint Web skin' },
+  skin_crimson: { stars: 10, chitin: 200, kind: 'skin', item: 'crimson', title: 'Crimson Web skin' },
+  skin_gold: { stars: 15, chitin: 350, kind: 'skin', item: 'gold', title: 'Golden Web skin' },
+  skin_galaxy: { stars: 25, chitin: 550, kind: 'skin', item: 'galaxy', title: 'Galaxy Web skin' },
+  spider_jumper: { stars: 25, kind: 'spider', item: 'jumper', title: 'Jumping Spider' },
+  spider_widow: { stars: 40, kind: 'spider', item: 'widow', title: 'Black Widow' },
+  spider_golden: { stars: 50, kind: 'spider', item: 'golden', title: 'Golden Orb-Weaver' },
+  spider_volt: { stars: 50, kind: 'spider', item: 'volt', title: 'Volt Spider' },
+  spider_tarantula: { stars: 75, kind: 'spider', item: 'tarantula', title: 'Tarantula' },
+  spider_huntsman: { stars: 100, kind: 'spider', item: 'huntsman', title: 'Bone Huntsman' },
+  // Boss spiders: offered in the game after clearing map N (price grows with the map)
+  spider_b1: { stars: 50, kind: 'spider', item: 'b1', map: 1, title: 'Hornet Fang (boss spider)' },
+  spider_b2: { stars: 75, kind: 'spider', item: 'b2', map: 2, title: 'Storm Weaver (boss spider)' },
+  spider_b3: { stars: 100, kind: 'spider', item: 'b3', map: 3, title: 'Bog Lurker (boss spider)' },
+  spider_b4: { stars: 150, kind: 'spider', item: 'b4', map: 4, title: 'Sand Sovereign (boss spider)' },
+  spider_b5: { stars: 200, kind: 'spider', item: 'b5', map: 5, title: 'Spore Widow (boss spider)' },
+  spider_b6: { stars: 300, kind: 'spider', item: 'b6', map: 6, title: 'Cinder Tarantula (boss spider)' },
+  spider_b7: { stars: 400, kind: 'spider', item: 'b7', map: 7, title: 'Jade Phantom (boss spider)' },
+  spider_b8: { stars: 550, kind: 'spider', item: 'b8', map: 8, title: 'Clockwork Arachnid (boss spider)' },
+  spider_b9: { stars: 750, kind: 'spider', item: 'b9', map: 9, title: 'Moon Reaper (boss spider)' },
+  spider_b10: { stars: 1000, kind: 'spider', item: 'b10', map: 10, title: 'Swarm Devourer (boss spider)' },
+  chitin_s: { stars: 50, kind: 'chitin', amount: 500, title: '500 Chitin' },
+  chitin_m: { stars: 150, kind: 'chitin', amount: 1800, title: '1800 Chitin' },
+  chitin_l: { stars: 350, kind: 'chitin', amount: 4550, title: '4550 Chitin' },
+  supporter: { stars: 100, kind: 'supporter', item: 'aurora', amount: 1000, title: 'Supporter Pack' }
+};
+const isPermanent = (prod) => prod.kind !== 'chitin';
+const CAMPAIGN_TOTAL_MAPS = 10;
+const CAMPAIGN_MIN_GAP_MS = 4 * 60 * 1000;
+/** Price of a product: Stars charged by Telegram + chitin taken in the game (skins only). */
+function starPrice(prod) {
+  return { stars: prod.stars, chitin: prod.chitin || 0 };
+}
+
+async function telegramApi(env, method, payload) {
+  return fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).then((r) => r.json()).catch(() => null);
+}
+
+const REF_FRIEND_BONUS = 100; // chitin for the inviter, per friend
+const REF_NEWCOMER_BONUS = 50; // chitin for a player who joined via a friend's link
+
 function getDateKey(date = new Date()) {
   const y = date.getUTCFullYear();
   const m = String(date.getUTCMonth() + 1).padStart(2, '0');
@@ -85,7 +134,11 @@ async function verifyTelegramInitData(initDataRaw, botToken) {
   if (!timingSafeEqualHex(computed, hash.toLowerCase())) return null;
   try {
     const userJson = params.get('user');
-    return userJson ? JSON.parse(userJson) : null;
+    if (!userJson) return null;
+    const user = JSON.parse(userJson);
+    // Signed launch parameter (e.g. "ref_123" from t.me/SilkboundBot/play?startapp=ref_123)
+    Object.defineProperty(user, 'startParam', { value: params.get('start_param') || '', enumerable: false });
+    return user;
   } catch (_) {
     return null;
   }
@@ -98,14 +151,20 @@ const BOT_I18N = {
     welcome: '<b>🕷️ Silkbound</b>\n\nWeave a living spider web, catch insects, unlock 6 unique spider species, and battle the Giant Hornet on Wave 5!\n\nTap the button below to start the hunt:',
     topEmpty: (w) => `🏆 Weekly leaderboard (${w}) is empty so far. Be the first!`,
     topTitle: (w) => `🏆 <b>Weekly Top (${w})</b>`,
-    topLine: (i, e) => `${i + 1}. <b>${e.name}</b> — ${e.score} pts (Wave ${e.wave})`
+    topLine: (i, e) => `${i + 1}. <b>${e.name}</b> — ${e.score} pts (Wave ${e.wave})`,
+    paidThanks: '⭐ <b>Thank you for supporting Silkbound!</b>\n\nYour purchase is already in the game. If it does not show up, reopen the game.',
+    paySupport: (c) => `💬 <b>Payment support</b>\n\nIf something went wrong with a Stars purchase, write to ${c} with the date of the purchase and what you bought. We reply within 72 hours and refund Stars for items that were not delivered.`,
+    terms: '📄 <b>Terms of purchase</b>\n\nSilkbound sells digital items for Telegram Stars: web skins, spiders, chitin packs and the Supporter Pack. Items are delivered to your game profile immediately after payment and are tied to your Telegram account. Skins, spiders and the Supporter Pack are restored automatically on every launch. Chitin is a game currency with no cash value. Purchases are non-refundable except when an item was not delivered (see /paysupport). Telegram Terms of Service for Stars apply.'
   },
   uk: {
     playBtn: '🕷️ Грати в Silkbound',
     welcome: '<b>🕷️ Silkbound</b>\n\nПлети живу павутину, лови комах, відкривай 6 унікальних видів павуків і бийся з Шершнем-велетнем на 5-й хвилі!\n\nНатисни кнопку нижче, щоб почати полювання:',
     topEmpty: (w) => `🏆 Тижневий рейтинг (${w}) поки порожній. Стань першим!`,
     topTitle: (w) => `🏆 <b>Топ тижня (${w})</b>`,
-    topLine: (i, e) => `${i + 1}. <b>${e.name}</b> — ${e.score} очок (Хвиля ${e.wave})`
+    topLine: (i, e) => `${i + 1}. <b>${e.name}</b> — ${e.score} очок (Хвиля ${e.wave})`,
+    paidThanks: '⭐ <b>Дякуємо за підтримку Silkbound!</b>\n\nПокупка вже у грі. Якщо її не видно, перевідкрий гру.',
+    paySupport: (c) => `💬 <b>Підтримка платежів</b>\n\nЯкщо з покупкою за Stars щось пішло не так, напиши ${c}: дату покупки і що саме купив(ла). Відповідаємо протягом 72 годин і повертаємо Stars за товари, які не були видані.`,
+    terms: '📄 <b>Умови покупок</b>\n\nSilkbound продає цифрові товари за Telegram Stars: скіни павутини, павуків, набори хітину та Набір підтримки. Товари зараховуються в ігровий профіль одразу після оплати і прив’язані до твого акаунта Telegram. Скіни, павуки і Набір підтримки відновлюються автоматично при кожному запуску. Хітин — ігрова валюта без грошової вартості. Повернення можливе лише якщо товар не було видано (див. /paysupport). Діють Умови використання Telegram для Stars.'
   },
   es: {
     playBtn: '🕷️ Jugar a Silkbound',
@@ -247,6 +306,283 @@ async function handleApi(request, env, url) {
     return json({ ok: true, mode, weekKey, dateKey, rank, leaderboard: activeList.slice(0, 20) });
   }
 
+  // Shared score card image (stored in KV for 7 days, referenced by prepared inline messages)
+  const cardMatch = pathname.match(/^\/api\/card\/([a-f0-9]{32})\.jpg$/);
+  if (request.method === 'GET' && cardMatch) {
+    if (!env.LEADERBOARD) return json({ ok: false, error: 'KV not configured' }, 500);
+    const data = await env.LEADERBOARD.get(`card:${cardMatch[1]}`, 'arrayBuffer');
+    if (!data) return new Response('Not found', { status: 404 });
+    return new Response(data, {
+      headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=604800, immutable' }
+    });
+  }
+
+  // Prepare a message the player can share to any chat via Telegram.WebApp.shareMessage()
+  // kind "card": score card photo (uploaded as a JPEG data URL); kind "text": text + play button
+  if (request.method === 'POST' && pathname === '/api/share') {
+    if (!env.BOT_TOKEN) return json({ ok: false, error: 'Telegram is not configured' }, 503);
+    let body;
+    try {
+      body = await readJson(request, 2_500_000);
+    } catch (_) {
+      return json({ ok: false, error: 'Invalid or too large body' }, 400);
+    }
+    const tgUser = await verifyTelegramInitData(body.initData, env.BOT_TOKEN);
+    if (!tgUser || !tgUser.id) return json({ ok: false, error: 'Invalid Telegram initData signature' }, 401);
+
+    const caption = typeof body.caption === 'string' ? body.caption.slice(0, 900) : '';
+    const buttonText = typeof body.buttonText === 'string' && body.buttonText.trim() ? body.buttonText.slice(0, 60) : '🕷️ Play Silkbound';
+    const basePlayLink = env.PLAY_LINK || 'https://t.me/SilkboundBot/play';
+    const playLink = body.kind === 'invite' ? `${basePlayLink}?startapp=ref_${tgUser.id}` : basePlayLink;
+    const replyMarkup = { inline_keyboard: [[{ text: buttonText, url: playLink }]] };
+    const id = toHex(crypto.getRandomValues(new Uint8Array(16)));
+
+    let result;
+    let imageUrl = null;
+    if (body.kind === 'card') {
+      const m = typeof body.image === 'string' && body.image.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+      if (!m) return json({ ok: false, error: 'Expected a JPEG data URL' }, 400);
+      const bin = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0));
+      if (bin.length > 1_800_000) return json({ ok: false, error: 'Image too large' }, 413);
+      if (!env.LEADERBOARD) return json({ ok: false, error: 'KV not configured' }, 500);
+      await env.LEADERBOARD.put(`card:${id}`, bin, { expirationTtl: 7 * 86400 });
+      imageUrl = `${url.origin}/api/card/${id}.jpg`;
+      result = { type: 'photo', id, photo_url: imageUrl, thumbnail_url: imageUrl, caption, reply_markup: replyMarkup };
+    } else if (body.kind === 'invite') {
+      imageUrl = `${url.origin}/assets/ui/invite-card.jpg`;
+      result = { type: 'photo', id, photo_url: imageUrl, thumbnail_url: imageUrl, caption, reply_markup: replyMarkup };
+      imageUrl = null;
+    } else {
+      const title = typeof body.title === 'string' && body.title.trim() ? body.title.slice(0, 100) : 'Silkbound';
+      result = {
+        type: 'article',
+        id,
+        title,
+        description: caption.slice(0, 200),
+        input_message_content: { message_text: caption || title },
+        reply_markup: replyMarkup
+      };
+    }
+
+    const tgRes = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/savePreparedInlineMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_id: tgUser.id,
+        result,
+        allow_user_chats: true,
+        allow_bot_chats: false,
+        allow_group_chats: true,
+        allow_channel_chats: true
+      })
+    }).then((r) => r.json()).catch(() => null);
+
+    if (!tgRes || !tgRes.ok) {
+      return json({ ok: false, error: (tgRes && tgRes.description) || 'Telegram API error', imageUrl }, 502);
+    }
+    return json({ ok: true, preparedMessageId: tgRes.result.id, imageUrl });
+  }
+
+  // Referral bonus. Called on every launch inside Telegram:
+  // - a new player who opened the game via a friend's link (start_param "ref_<id>") gets REF_NEWCOMER_BONUS once;
+  // - the inviter collects REF_FRIEND_BONUS for every friend who joined since the last call.
+  if (request.method === 'POST' && pathname === '/api/referral') {
+    if (!env.BOT_TOKEN) return json({ ok: false, error: 'Telegram is not configured' }, 503);
+    if (!env.LEADERBOARD) return json({ ok: false, error: 'KV not configured' }, 500);
+    let body;
+    try {
+      body = await readJson(request);
+    } catch (_) {
+      return json({ ok: false, error: 'Invalid body' }, 400);
+    }
+    const tgUser = await verifyTelegramInitData(body.initData, env.BOT_TOKEN);
+    if (!tgUser || !tgUser.id) return json({ ok: false, error: 'Invalid Telegram initData signature' }, 401);
+    const uid = String(tgUser.id);
+    const kv = env.LEADERBOARD;
+
+    let newcomerBonus = 0;
+    const refMatch = /^ref_(\d{1,15})$/.exec(tgUser.startParam || '');
+    if (refMatch && refMatch[1] !== uid) {
+      const inviterId = refMatch[1];
+      // Only players who were never seen before can be referred (one inviter per player, ever)
+      const [alreadyReferred, seen] = await Promise.all([kv.get(`ref:by:${uid}`), kv.get(`ref:seen:${uid}`)]);
+      if (!alreadyReferred && !seen) {
+        await kv.put(`ref:by:${uid}`, inviterId);
+        const inviter = (await kv.get(`ref:of:${inviterId}`, 'json')) || { friends: [], collected: 0 };
+        if (!inviter.friends.some((f) => f.id === uid) && inviter.friends.length < 500) {
+          inviter.friends.push({ id: uid, name: String(tgUser.first_name || '').slice(0, 32), at: Date.now() });
+          await kv.put(`ref:of:${inviterId}`, JSON.stringify(inviter));
+        }
+        newcomerBonus = REF_NEWCOMER_BONUS;
+      }
+    }
+    await kv.put(`ref:seen:${uid}`, '1');
+
+    const mine = (await kv.get(`ref:of:${uid}`, 'json')) || { friends: [], collected: 0 };
+    const newFriends = mine.friends.slice(mine.collected || 0);
+    if (newFriends.length) {
+      mine.collected = mine.friends.length;
+      await kv.put(`ref:of:${uid}`, JSON.stringify(mine));
+    }
+    return json({
+      ok: true,
+      newcomerBonus,
+      friendsBonus: newFriends.length * REF_FRIEND_BONUS,
+      newFriends: newFriends.map((f) => f.name || 'Friend'),
+      friendsTotal: mine.friends.length,
+      perFriend: REF_FRIEND_BONUS,
+      perNewcomer: REF_NEWCOMER_BONUS
+    });
+  }
+
+  // Client crash reports (from prototype/js/errors.js): last 200 kept for 14 days.
+  // Read them with header x-admin-key: <WEBHOOK_SECRET>.
+  if (pathname === '/api/client-error') {
+    if (!env.LEADERBOARD) return json({ ok: false, error: 'KV not configured' }, 500);
+    const key = 'clienterrors';
+    if (request.method === 'GET') {
+      if (!env.WEBHOOK_SECRET || request.headers.get('x-admin-key') !== env.WEBHOOK_SECRET) return json({ ok: false, error: 'Forbidden' }, 403);
+      return json({ ok: true, errors: (await env.LEADERBOARD.get(key, 'json')) || [] });
+    }
+    if (request.method === 'POST') {
+      let body;
+      try {
+        body = await readJson(request, 16384);
+      } catch (_) {
+        return json({ ok: false, error: 'Invalid body' }, 400);
+      }
+      const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
+      const entry = {
+        at: new Date().toISOString(),
+        kind: clip(body.kind, 40),
+        message: clip(body.message, 500),
+        stack: clip(body.stack, 2000),
+        state: clip(body.state, 400),
+        crumbs: Array.isArray(body.crumbs) ? body.crumbs.slice(-15).map((c) => clip(c, 80)) : [],
+        platform: clip(body.platform, 60),
+        ua: clip(body.ua, 300),
+        page: clip(body.page, 200)
+      };
+      const list = (await env.LEADERBOARD.get(key, 'json')) || [];
+      list.push(entry);
+      await env.LEADERBOARD.put(key, JSON.stringify(list.slice(-200)), { expirationTtl: 14 * 86400 });
+      return json({ ok: true });
+    }
+  }
+
+  if (request.method === 'GET' && pathname === '/api/stars/catalog') {
+    const products = Object.entries(STAR_PRODUCTS).map(([id, p]) => ({ id, stars: p.stars, chitin: p.chitin || 0, kind: p.kind, item: p.item || null, amount: p.amount || 0 }));
+    return json({ ok: true, products });
+  }
+
+  // Create a Telegram Stars invoice link for one product; the game opens it with WebApp.openInvoice()
+  // Campaign progress kept on the server: the highest map whose boss the player has beaten.
+  // Maps must be cleared in order, and from map 3 on a new map is accepted only CAMPAIGN_MIN_GAP_MS after the previous one
+  // (8 levels cannot be played faster), so boss spiders cannot be bought by skipping the campaign.
+  if (request.method === 'POST' && pathname === '/api/campaign/clear') {
+    if (!env.BOT_TOKEN) return json({ ok: false, error: 'Telegram is not configured' }, 503);
+    if (!env.LEADERBOARD) return json({ ok: false, error: 'KV not configured' }, 500);
+    let body;
+    try {
+      body = await readJson(request);
+    } catch (_) {
+      return json({ ok: false, error: 'Invalid body' }, 400);
+    }
+    const tgUser = await verifyTelegramInitData(body.initData, env.BOT_TOKEN);
+    if (!tgUser || !tgUser.id) return json({ ok: false, error: 'Invalid Telegram initData signature' }, 401);
+    const key = `camp:${tgUser.id}`;
+    const camp = (await env.LEADERBOARD.get(key, 'json')) || { map: 0, at: 0 };
+    const map = Math.floor(Number(body.map) || 0);
+    let accepted = false;
+    let reason = null;
+    if (map >= 1 && map <= CAMPAIGN_TOTAL_MAPS && map === camp.map + 1) {
+      const now = Date.now();
+      if (map > 2 && now - (camp.at || 0) < CAMPAIGN_MIN_GAP_MS) {
+        reason = 'too_fast';
+      } else {
+        camp.map = map;
+        camp.at = now;
+        await env.LEADERBOARD.put(key, JSON.stringify(camp));
+        accepted = true;
+      }
+    } else if (map > camp.map + 1) {
+      reason = 'out_of_order';
+    }
+    return json({ ok: true, map: camp.map, accepted, reason });
+  }
+
+  if (request.method === 'POST' && pathname === '/api/stars/invoice') {
+    if (!env.BOT_TOKEN) return json({ ok: false, error: 'Telegram is not configured' }, 503);
+    if (!env.LEADERBOARD) return json({ ok: false, error: 'KV not configured' }, 500);
+    let body;
+    try {
+      body = await readJson(request);
+    } catch (_) {
+      return json({ ok: false, error: 'Invalid body' }, 400);
+    }
+    const tgUser = await verifyTelegramInitData(body.initData, env.BOT_TOKEN);
+    if (!tgUser || !tgUser.id) return json({ ok: false, error: 'Invalid Telegram initData signature' }, 401);
+    const productId = String(body.product || '');
+    const prod = STAR_PRODUCTS[productId];
+    if (!prod) return json({ ok: false, error: 'Unknown product' }, 400);
+    if (isPermanent(prod)) {
+      const ledger = (await env.LEADERBOARD.get(`pay:${tgUser.id}`, 'json')) || { items: [] };
+      if (ledger.items.some((i) => i.p === productId && !i.refunded)) return json({ ok: false, error: 'Already owned' }, 409);
+    }
+    // Boss spiders: the map must be cleared according to the server-side campaign record
+    if (prod.map) {
+      const camp = (await env.LEADERBOARD.get(`camp:${tgUser.id}`, 'json')) || { map: 0 };
+      if ((camp.map || 0) < prod.map) {
+        return json({ ok: false, error: 'map_not_cleared', map: prod.map, cleared: camp.map || 0 }, 403);
+      }
+    }
+    const title = (typeof body.title === 'string' && body.title.trim() ? body.title.trim() : prod.title).slice(0, 32);
+    const description = (typeof body.description === 'string' && body.description.trim() ? body.description.trim() : prod.title).slice(0, 255);
+    const nonce = toHex(crypto.getRandomValues(new Uint8Array(6)));
+    const price = starPrice(prod);
+    const tgRes = await telegramApi(env, 'createInvoiceLink', {
+      title,
+      description,
+      payload: `${productId}|${tgUser.id}|${nonce}|${price.chitin}`,
+      provider_token: '',
+      currency: 'XTR',
+      prices: [{ label: title, amount: price.stars }]
+    });
+    if (!tgRes || !tgRes.ok) return json({ ok: false, error: (tgRes && tgRes.description) || 'Telegram API error' }, 502);
+    return json({ ok: true, link: tgRes.result, stars: price.stars, chitin: price.chitin });
+  }
+
+  // Deliver purchases: permanent items are always returned (restore on any device);
+  // consumable chitin is returned once and then marked as delivered.
+  if (request.method === 'POST' && pathname === '/api/stars/sync') {
+    if (!env.BOT_TOKEN) return json({ ok: false, error: 'Telegram is not configured' }, 503);
+    if (!env.LEADERBOARD) return json({ ok: false, error: 'KV not configured' }, 500);
+    let body;
+    try {
+      body = await readJson(request);
+    } catch (_) {
+      return json({ ok: false, error: 'Invalid body' }, 400);
+    }
+    const tgUser = await verifyTelegramInitData(body.initData, env.BOT_TOKEN);
+    if (!tgUser || !tgUser.id) return json({ ok: false, error: 'Invalid Telegram initData signature' }, 401);
+    const key = `pay:${tgUser.id}`;
+    const ledger = (await env.LEADERBOARD.get(key, 'json')) || { items: [] };
+    let newChitin = 0;
+    let spentChitin = 0;
+    const newItems = [];
+    for (const it of ledger.items) {
+      const prod = STAR_PRODUCTS[it.p];
+      if (!prod || it.refunded || it.delivered) continue;
+      newChitin += prod.amount || 0;
+      spentChitin += it.chitin || 0;
+      newItems.push(it.p);
+      it.delivered = true;
+    }
+    if (newItems.length) await env.LEADERBOARD.put(key, JSON.stringify(ledger));
+    const owned = [...new Set(ledger.items.filter((i) => !i.refunded && STAR_PRODUCTS[i.p] && isPermanent(STAR_PRODUCTS[i.p])).map((i) => i.p))];
+    return json({ ok: true, owned, newChitin, spentChitin, newItems });
+  }
+
   if (request.method === 'POST' && pathname === '/api/webhook') {
     if (env.WEBHOOK_SECRET && request.headers.get('x-telegram-bot-api-secret-token') !== env.WEBHOOK_SECRET) {
       return json({ ok: false, error: 'Forbidden' }, 403);
@@ -257,7 +593,41 @@ async function handleApi(request, env, url) {
     } catch (_) {
       return json({ ok: false, error: 'Invalid JSON' }, 400);
     }
+    // Telegram Stars: confirm the checkout (must answer within 10 s)
+    const pcq = update.pre_checkout_query;
+    if (pcq) {
+      const [productId, uid] = String(pcq.invoice_payload || '').split('|');
+      const prod = STAR_PRODUCTS[productId];
+      let valid = prod && pcq.currency === 'XTR' && pcq.total_amount === starPrice(prod).stars && String(pcq.from && pcq.from.id) === uid;
+      if (valid && prod.map && env.LEADERBOARD) {
+        const camp = (await env.LEADERBOARD.get(`camp:${uid}`, 'json')) || { map: 0 };
+        valid = (camp.map || 0) >= prod.map;
+      }
+      await telegramApi(env, 'answerPreCheckoutQuery', valid
+        ? { pre_checkout_query_id: pcq.id, ok: true }
+        : { pre_checkout_query_id: pcq.id, ok: false, error_message: 'This item is no longer available. No Stars were charged.' });
+      return json({ ok: true });
+    }
+
     const msg = update.message;
+    const paid = msg && msg.successful_payment;
+    if (paid && env.LEADERBOARD) {
+      const [productId, uid, , chitinPart] = String(paid.invoice_payload || '').split('|');
+      const buyerId = String(msg.from && msg.from.id);
+      if (STAR_PRODUCTS[productId] && uid === buyerId) {
+        const key = `pay:${buyerId}`;
+        const ledger = (await env.LEADERBOARD.get(key, 'json')) || { items: [] };
+        if (!ledger.items.some((i) => i.charge === paid.telegram_payment_charge_id)) {
+          const chitinUsed = Math.max(0, Math.floor(Number(chitinPart) || 0));
+          ledger.items.push({ p: productId, charge: paid.telegram_payment_charge_id, stars: paid.total_amount, chitin: chitinUsed, at: Date.now(), delivered: false });
+          await env.LEADERBOARD.put(key, JSON.stringify(ledger));
+          const strings = getBotStrings(msg.from && msg.from.language_code);
+          await sendTelegramMessage(env, msg.chat.id, strings.paidThanks || BOT_I18N.en.paidThanks);
+        }
+      }
+      return json({ ok: true });
+    }
+
     if (msg && msg.chat && msg.text) {
       const chatId = msg.chat.id;
       const text = msg.text.trim();
@@ -267,6 +637,11 @@ async function handleApi(request, env, url) {
           ? { inline_keyboard: [[{ text: strings.playBtn, web_app: { url: env.WEBAPP_URL } }]] }
           : undefined;
         await sendTelegramMessage(env, chatId, strings.welcome, replyMarkup);
+      } else if (text.startsWith('/paysupport')) {
+        const support = env.SUPPORT_CONTACT || '@vibecode_style';
+        await sendTelegramMessage(env, chatId, (strings.paySupport || BOT_I18N.en.paySupport)(escapeHtml(support)));
+      } else if (text.startsWith('/terms')) {
+        await sendTelegramMessage(env, chatId, strings.terms || BOT_I18N.en.terms);
       } else if (text.startsWith('/top')) {
         const weekKey = getIsoWeekKey();
         const top = (await loadList(env, `weekly:${weekKey}`)).slice(0, 10);

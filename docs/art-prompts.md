@@ -113,3 +113,47 @@ Stylized 2D mobile game item icon of a glowing silken cocoon wrapped in glisteni
 ```text
 Stylized 2D mobile game currency icon of a faceted iridescent emerald-lime insect chitin gem glowing softly from within, crisp glossy highlights, vector-painterly UI icon, centered on a solid pure black (#000000) background, no text, no watermark.
 ```
+
+---
+
+## 🌩️ Chapter 2 backgrounds (generated Dec 3, 2026 → `art-src/bg-storm-forest.jpg`, `art-src/bg-ice-cave.jpg`)
+
+### Storm Forest
+```text
+Stylized 2D mobile game background, vertical 9:16 composition, a dark stormy forest at night in heavy rain, silhouettes of twisted wet tree trunks and dripping branches framing the left and right edges, distant flashes of blue-white lightning behind low storm clouds, cold slate-blue and deep indigo palette with faint silver rain streaks, puddles glinting at the bottom, atmospheric twilight palette, soft painterly lighting, dark edges framing an open central play area for a spider web, no characters, no spider web, no UI, no text, no watermark.
+```
+
+### Ice Cave
+```text
+Stylized 2D mobile game background, vertical 9:16 composition, the inside of a glowing ice cave at night, translucent blue crystal icicles hanging from the top edge and frozen crystal formations along the left and right edges, soft cyan bioluminescent glow from inside the ice, faint drifting snowflakes, cold palette of deep navy, teal and pale aqua, frosted stone floor at the bottom, atmospheric twilight palette, soft painterly lighting, dark edges framing an open central play area for a spider web, no characters, no spider web, no UI, no text, no watermark.
+```
+
+---
+
+## 🗺️ Maps 3–10, bosses and boss spiders (generated Dec 3, 2026)
+
+All in `art-src/` → `python tools/optimize-art.py`. Sprites use the shared sprite anchor; if Gemini returns a white or grey
+background (it did for the Bone Huntsman, Bog Lurker and Sand Sovereign), add: *"the whole background must be solid pure
+black (#000000) edge to edge, no white, no gradient, no shadow"*.
+
+- **Bosses** `boss-<map>-<name>.jpg`: 2 Storm Queen (electric wasp), 3 Bog Matriarch (swamp mosquito), 4 Locust King,
+  5 Spore Moth, 6 Cinder Scarab (lava beetle), 7 Jade Dragonfly, 8 Iron Wasp (clockwork), 9 Phantom Moth, 10 Swarm Empress.
+- **Boss spiders** `spider-b1…b10.jpg` (same themes as the bosses, "menacing spider styled after …") and the 7th achievement
+  spider `spider-bone-huntsman.jpg`.
+- **Backgrounds** (9:16, background anchor): `bg-rotten-marsh`, `bg-sunscorch-canyon`, `bg-glowshroom-grotto`,
+  `bg-ember-forge`, `bg-sunken-temple`, `bg-clockwork-city`, `bg-moonlit-graveyard`, `bg-swarm-heart`.
+
+Map data (levels, bosses, tricks, boss spider stats and Stars prices) lives in `prototype/js/content.js`, texts in
+`prototype/js/i18n-content.js`.
+
+---
+
+## 🕷️ Spiders v2 — cute → scary progression (Dec 4, 2026)
+
+The six original spiders were redrawn so the roster grows from harmless to menacing
+(old art kept in `art-backup/spiders-v1/`): Garden Orb-Weaver — chubby chibi, big friendly eyes; Jumping Spider — cute
+fuzzy, big glossy eyes; Black Widow — sleek, slightly sinister, large glossy abdomen with ruby-rimmed legs; Golden
+Orb-Weaver — regal, imposing, small fangs; Volt — fierce, angular, sparking spiky legs, bared fangs; Royal Tarantula —
+huge, hairy, scarred, big fangs. Then Bone Huntsman and the boss spiders b1–b10 are the scariest tier.
+All prompts end with: *"the whole background must be solid pure black (#000000) edge to edge, no white, no gradient,
+no shadow, centered, no web, no text, no watermark."*

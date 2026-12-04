@@ -10,8 +10,9 @@ node_modules/
 server/data/
 *.log
 
-# Raw unoptimized source art (optimized .webp assets live in prototype/assets/)
+# Raw unoptimized source art & art backups (optimized .webp assets live in prototype/assets/)
 art-src/
+art-backup/
 
 # Python & OS junk
 __pycache__/

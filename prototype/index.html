@@ -74,8 +74,7 @@
 
         <div class="action-group">
           <button class="icon-btn" id="btnLeaderboard" data-i18n-title="btn_leaderboard_title" data-i18n-aria="btn_leaderboard_aria" title="Leaderboard" aria-label="Leaderboard">🏆</button>
-          <button class="icon-btn" id="btnSettingsHud" data-i18n-title="btn_settings_title" data-i18n-aria="btn_settings_aria" title="Settings" aria-label="Settings">⚙️</button>
-          <button class="icon-btn" id="btnReset" data-i18n-title="btn_reset_title" data-i18n-aria="btn_reset_aria" title="Change spider / New game" aria-label="Menu">↻</button>
+          <button class="icon-btn" id="btnPause" data-i18n-title="btn_pause_title" data-i18n-aria="btn_pause_title" title="Pause / Menu" aria-label="Pause / Menu">⏸</button>
         </div>
       </footer>
 
@@ -90,18 +89,22 @@
 
       <!-- Start Overlay -->
       <div id="startOverlay" class="overlay">
-        <div class="overlay-card start-card">
+        <div class="overlay-card start-card start-screen">
           <button id="btnSettingsStart" class="settings-corner-btn" type="button" data-i18n-title="btn_settings_title" data-i18n-aria="btn_settings_aria" title="Settings" aria-label="Settings">⚙️</button>
           <button id="btnLang" class="lang-btn" type="button" data-i18n-title="lang_btn_title" title="Change language">
-            <span id="langBtnFlag">🇬🇧</span>
+            <span id="langBtnFlag">🌐</span>
             <span id="langBtnCode">EN</span>
           </button>
-          <div class="logo-spider"><img src="assets/ui/app-icon.webp" alt="Silkbound" width="84" height="84" /></div>
-          <h1>Silkbound</h1>
-          <p class="subtitle" id="startSubtitle" data-i18n="start_subtitle">Telegram Mini App · v0.6</p>
-          <div class="meta-pills-row">
-            <div id="bestScorePill" class="best-pill hidden"><span data-i18n="meta_best">Best:</span> <strong id="bestScoreStart">0</strong></div>
-            <div id="chitinPill" class="chitin-pill"><img class="chitin-icon" src="assets/ui/item-chitin-crystal.webp" alt="" /> <span data-i18n="meta_chitin">Chitin:</span> <strong id="chitinVal">0</strong></div>
+          <!-- Hero: the logo art is the darkened background behind the title -->
+          <div class="start-hero">
+            <h1>Silkbound</h1>
+            <p class="subtitle" id="startSubtitle" data-i18n="start_subtitle">Telegram Mini App · v0.6</p>
+            <div class="meta-pills-row">
+              <div id="bestScorePill" class="best-pill hidden"><span data-i18n="meta_best">Best:</span> <strong id="bestScoreStart">0</strong></div>
+              <div id="supporterPill" class="supporter-pill hidden" data-i18n="supporter_badge">👑 Supporter</div>
+              <button id="btnInvite" class="invite-pill" type="button"><span id="btnInviteLabel">👥 Invite +100 🪲</span></button>
+              <div id="chitinPill" class="chitin-pill"><img class="chitin-icon" src="assets/ui/item-chitin-crystal.webp" alt="" /> <span data-i18n="meta_chitin">Chitin:</span> <strong id="chitinVal">0</strong></div>
+            </div>
           </div>
 
           <!-- Offline Cocoons Banner (shown when cocoons accumulated while away) -->
@@ -218,21 +221,38 @@
         </div>
       </div>
 
+      <!-- Spiders screen: every spider (achievements, chitin, boss spiders for Stars) -->
+      <div id="spidersOverlay" class="overlay hidden">
+        <div class="overlay-card start-card spiders-card">
+          <div class="wave-badge" data-i18n="spiders_badge">SPIDERS</div>
+          <h2 data-i18n="spiders_title">🕷️ Your Spiders</h2>
+          <div id="spidersList" class="shop-list spiders-list"></div>
+          <div id="spidersDetail" class="species-detail"></div>
+          <button id="btnCloseSpiders" class="secondary-btn" data-i18n="btn_back">Back</button>
+        </div>
+      </div>
+
       <!-- Campaign Level Select Overlay (Spider-Web Progression Map) -->
       <div id="campaignOverlay" class="overlay hidden">
         <div class="overlay-card start-card campaign-map-card">
           <div class="campaign-header-row">
-            <div class="wave-badge" data-i18n="campaign_badge">CAMPAIGN · 4 BIOMES</div>
+            <div class="wave-badge" id="campaignBadge">CHAPTER 1 / 2</div>
             <div id="campaignProgressPill" class="campaign-progress-pill">0 / 8 ⭐</div>
           </div>
-          <h2 data-i18n="campaign_title">🕸️ Web of Levels</h2>
-          <p class="subtitle" data-i18n="campaign_subtitle">Follow the spiral web from the attic to the heart of the neon arena</p>
+          <div class="campaign-chapter-nav">
+            <button id="btnChapterPrev" type="button" class="chapter-arrow" data-i18n-aria="chapter_prev" aria-label="Previous chapter">‹</button>
+            <h2 id="campaignTitle">🕸️ Web of Levels</h2>
+            <button id="btnChapterNext" type="button" class="chapter-arrow" data-i18n-aria="chapter_next" aria-label="Next chapter">›</button>
+          </div>
+          <p class="subtitle" id="campaignSubtitle"></p>
 
           <div id="campaignWebMap" class="campaign-web-map" data-i18n-aria="campaign_map_aria" aria-label="Spider-web level progression map">
             <svg id="campaignWebSvg" class="campaign-web-svg" viewBox="0 0 340 300" preserveAspectRatio="xMidYMid meet"></svg>
             <div id="campaignWebNodes" class="campaign-web-nodes"></div>
             <div id="campaignSpiderToken" class="campaign-spider-token" aria-hidden="true"></div>
           </div>
+
+          <div id="campaignChapterDots" class="chapter-dots"></div>
 
           <div id="campaignDetail" class="campaign-detail"></div>
 
@@ -249,6 +269,7 @@
           <div class="logo-spider">🌟</div>
           <div class="wave-badge" id="victoryLevelBadge">LEVEL 1 CLEARED</div>
           <h2 data-i18n="victory_title">Victory!</h2>
+          <div id="victoryStars" class="victory-stars" data-no-icons></div>
           <p class="subtitle" id="victoryDesc" data-i18n="victory_desc_default">Puzzle solved</p>
           <div class="stats-grid">
             <div class="stat-box">
@@ -277,6 +298,21 @@
         </div>
       </div>
 
+      <!-- Pause Overlay -->
+      <div id="pauseOverlay" class="overlay hidden">
+        <div class="overlay-card pause-card">
+          <div class="wave-badge" data-i18n="pause_badge">PAUSED</div>
+          <h2 data-i18n="pause_title">Game paused</h2>
+          <div class="pause-actions">
+            <button id="btnResume" class="primary-btn" data-i18n="btn_resume">▶ Resume</button>
+            <button id="btnRestart" class="secondary-btn" data-i18n="btn_restart">↻ Restart</button>
+            <button id="btnPauseLeaderboard" class="secondary-btn" data-i18n="btn_open_leaderboard">🏆 Leaderboard</button>
+            <button id="btnPauseSettings" class="secondary-btn" data-i18n="btn_pause_settings">⚙️ Settings</button>
+            <button id="btnMainMenu" class="secondary-btn" data-i18n="btn_main_menu">🏠 Main Menu</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Game Over Overlay -->
       <div id="gameOverOverlay" class="overlay hidden">
         <div class="overlay-card">
@@ -301,6 +337,7 @@
               <strong id="finalCaught">0</strong>
             </div>
           </div>
+          <p id="runReward" class="run-reward hidden"></p>
           <div class="gameover-actions">
             <button id="btnSaveCard" class="daily-btn" style="padding:10px 14px">
               <span class="daily-title" data-i18n="btn_save_card">📸 Web Share Card (PNG for Telegram)</span>
@@ -308,6 +345,7 @@
             <button id="btnOpenLeaderboard" class="secondary-btn" data-i18n="btn_open_leaderboard">🏆 Leaderboard</button>
             <button id="btnShare" class="secondary-btn" data-i18n="btn_share_text">Share Result</button>
             <button id="btnPlayAgain" class="primary-btn" data-i18n="btn_play_again">Play Again</button>
+            <button id="btnGameOverMenu" class="secondary-btn" data-i18n="btn_main_menu">🏠 Main Menu</button>
           </div>
         </div>
       </div>
@@ -330,9 +368,13 @@
     </div>
   </div>
 
+  <script src="js/errors.js"></script>
   <script src="js/i18n.js"></script>
+  <script src="js/content.js"></script>
+  <script src="js/i18n-content.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/physics.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

@@ -280,6 +280,10 @@
     }
 
     setBiomeAmbient(biomeId) {
+      // Chapter 2 biomes reuse existing soundscapes: rain drops in the storm, a low drone in the ice cave
+      biomeId = { storm: 'greenhouse', frost: 'attic' }[biomeId] || biomeId;
+      const contentBiome = window.SilkContent && window.SilkContent.BIOMES && window.SilkContent.BIOMES[biomeId];
+      if (contentBiome && contentBiome.ambient) biomeId = contentBiome.ambient;
       if (this.ambientBiome === biomeId && (this.ambientTimer || this.ambientOscs.length > 0)) {
         return;
       }
@@ -355,6 +359,21 @@
       }
     }
   }
+
+  // Sound and haptics must never break gameplay or a button handler (phone WebViews can throw on
+  // suspended/closed AudioContexts or unsupported haptics): wrap every method in try/catch.
+  Object.getOwnPropertyNames(SoundFX.prototype).forEach((name) => {
+    const fn = SoundFX.prototype[name];
+    if (name === 'constructor' || typeof fn !== 'function') return;
+    SoundFX.prototype[name] = function (...args) {
+      try {
+        return fn.apply(this, args);
+      } catch (err) {
+        if (global.SilkErrors) global.SilkErrors.report('audio', `${name}: ${err && err.message}`, err && err.stack);
+        return null;
+      }
+    };
+  });
 
   global.SoundFX = SoundFX;
 })(window);
