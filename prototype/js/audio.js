@@ -170,6 +170,8 @@
     setHidden(hidden) {
       if (this.hidden === hidden) return;
       this.hidden = hidden;
+      if (hidden) this.hideCount = (this.hideCount || 0) + 1;
+      else if (this.ctx) this.loadSfx(); // effects whose download was cut off in the background
       if (hidden) {
         if (this.musicEl && !this.musicEl.paused) {
           this.musicEl.pause();
@@ -214,13 +216,32 @@
         }));
     }
 
+    /** True if the app went to the background since `hideMark` (or is there now): Android WebViews
+     * cut network requests of a hidden Mini App, so such failures are expected and retried later. */
+    wasHiddenSince(hideMark) {
+      return this.hidden || (this.hideCount || 0) !== hideMark;
+    }
+
+    // Loads the effects that are not decoded yet; safe to call again (on return from the background).
     loadSfx() {
-      if (this.sfxLoading || !this.ctx) return;
-      this.sfxLoading = true;
+      if (!this.ctx || this.hidden) return;
+      if (!this.sfxInFlight) this.sfxInFlight = new Set();
+      const hideMark = this.hideCount || 0;
       Object.keys(ASSETS.sfx).forEach((key) => {
+        if (this.buffers[key] || this.sfxInFlight.has(key)) return;
+        this.sfxInFlight.add(key);
         this.fetchBuffer(ASSETS.sfx[key])
           .then((buf) => { this.buffers[key] = buf; })
-          .catch((err) => this.report('loadSfx', err));
+          .catch((err) => {
+            if (this.wasHiddenSince(hideMark)) return; // retried when the app is visible again
+            if (!this.sfxReported) {
+              this.sfxReported = true; // one report per session, not one per effect
+              this.report('loadSfx', err);
+            }
+            clearTimeout(this.sfxRetryTimer);
+            this.sfxRetryTimer = setTimeout(() => this.loadSfx(), 8000);
+          })
+          .finally(() => this.sfxInFlight.delete(key));
       });
     }
 
@@ -439,6 +460,7 @@
       this.musicKey = key;
       const token = ++this.trackToken;
       const url = ASSETS.base + ASSETS.music[key];
+      const hideMark = this.hideCount || 0;
       this.trackLoading = true;
       const begin = (src) => {
         if (token === this.trackToken) this.trackLoading = false;
@@ -470,7 +492,16 @@
           })
           .then((blob) => begin(URL.createObjectURL(blob)))
           .catch((err) => {
-            this.report('musicFetch', err);
+            if (token === this.trackToken && this.wasHiddenSince(hideMark)) {
+              // download cut off in the background: start this track again when the app is visible
+              this.trackLoading = false;
+              this.musicKey = null;
+              this.musicWasPlaying = false; // do not resume the previous track instead
+              if (this.musicEl) this.musicEl.pause();
+              if (!this.hidden && this.musicEnabled) this.applyMusic(true);
+              return;
+            }
+            if (token === this.trackToken) this.report('musicFetch', err);
             begin(url);
           });
       } else {
