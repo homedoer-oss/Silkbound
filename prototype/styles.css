@@ -3441,3 +3441,31 @@ button.skin-price:active,
   background: linear-gradient(135deg, #ffd666, #ff9f43);
   color: #2a1700;
 }
+
+/* "No ads — Premium" link on result screens and the Premium card highlight */
+.premium-upsell {
+  display: block;
+  margin: -4px auto 10px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(190, 150, 255, 0.14);
+  color: #d9c4ff;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.premium-upsell.hidden {
+  display: none;
+}
+
+.premium-upsell.pulse,
+.premium-card.pulse {
+  animation: premium-pulse 1.4s ease-in-out 3;
+}
+
+@keyframes premium-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(190, 150, 255, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(190, 150, 255, 0.35); }
+}

@@ -87,6 +87,6 @@ await api('setChatMenuButton', { menu_button: { type: 'web_app', text: L.en.menu
 await api('setWebhook', {
   url: new URL('/api/webhook', WEBAPP_URL).toString(),
   secret_token: env.WEBHOOK_SECRET,
-  allowed_updates: ['message', 'pre_checkout_query'],
+  allowed_updates: ['message', 'pre_checkout_query', 'subscription'],
   drop_pending_updates: true
 });

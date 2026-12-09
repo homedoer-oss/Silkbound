@@ -57,7 +57,9 @@
     spool: { d: 'M8 7v10M16 7v10M8 10l8 2M8 13.5l8 2', extra: '<rect x="5.5" y="3.5" width="13" height="3.5" rx="1"/><rect x="5.5" y="17" width="13" height="3.5" rx="1"/>' },
     userPlus: { d: 'M2.5 20.5a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6', extra: '<circle cx="9" cy="8" r="4"/>' },
     gift: { d: 'M12 8v13M3.5 8h17v4h-17zM5 12h14v9H5zM12 8S10.6 3.2 8 4.5 9.4 8 12 8zM12 8s1.4-4.8 4-3.5S14.6 8 12 8z' },
-    share: { d: 'M8.6 10.6l6.8-3.7M8.6 13.4l6.8 3.7', extra: '<circle cx="6" cy="12" r="2.8"/><circle cx="18" cy="5.5" r="2.8"/><circle cx="18" cy="18.5" r="2.8"/>' }
+    share: { d: 'M8.6 10.6l6.8-3.7M8.6 13.4l6.8 3.7', extra: '<circle cx="6" cy="12" r="2.8"/><circle cx="18" cy="5.5" r="2.8"/><circle cx="18" cy="18.5" r="2.8"/>' },
+    gem: { d: 'M6.5 3.5h11l4 5.2L12 20.5 2.5 8.7zM2.5 8.7h19M9.2 3.5L7.8 8.7 12 20.5l4.2-11.8-1.4-5.2' },
+    tv: { d: 'M8.5 2.5L12 6l3.5-3.5M10.5 10v5l4-2.5z', extra: '<rect x="3" y="6" width="18" height="13" rx="2"/>' }
   };
 
   // Emoji / symbol -> icon name. '🪲' (chitin currency) uses the crystal artwork instead.
@@ -68,7 +70,8 @@
     '↻': 'restart', '📸': 'camera', '📅': 'calendar', '🔒': 'lock', '✓': 'check', '→': 'arrowRight',
     '↗': 'external', '🎯': 'target', '🌬': 'wind', '🔗': 'link', '⏱': 'timer', '💧': 'drop', '🛡': 'shield',
     '♥': 'heart', '❤': 'heart', '♡': 'heartOutline', '📣': 'megaphone', '🥇': 'medal gold', '🥈': 'medal silver',
-    '🥉': 'medal bronze', '🧵': 'spool', '👥': 'userPlus', '🎁': 'gift', '📤': 'share'
+    '🥉': 'medal bronze', '🧵': 'spool', '👥': 'userPlus', '🎁': 'gift', '📤': 'share',
+    '💎': 'gem', '📺': 'tv'
   };
 
   const CHITIN_SRC = 'assets/ui/item-chitin-crystal.webp';
