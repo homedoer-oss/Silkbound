@@ -10,6 +10,8 @@
 
 // ---- Telegram Stars shop (prices are authoritative here; the game shows them from /api/stars/catalog) ----
 // kind: skin | spider (permanent, restorable) · chitin (consumable) · supporter (permanent + one-time chitin)
+//       premium (time-limited: no ads for `days` days; buying again extends it)
+//       `adFreeDays` on any product = days without ads it adds on purchase (Supporter Pack: a week)
 const STAR_PRODUCTS = {
   // Skins are sold only for chitin + Stars together: `chitin` is taken from the player's balance in the game
   skin_mint: { stars: 5, chitin: 100, kind: 'skin', item: 'mint', title: 'Mint Web skin' },
@@ -36,9 +38,21 @@ const STAR_PRODUCTS = {
   chitin_s: { stars: 50, kind: 'chitin', amount: 500, title: '500 Chitin' },
   chitin_m: { stars: 150, kind: 'chitin', amount: 1800, title: '1800 Chitin' },
   chitin_l: { stars: 350, kind: 'chitin', amount: 4550, title: '4550 Chitin' },
-  supporter: { stars: 100, kind: 'supporter', item: 'aurora', amount: 1000, title: 'Supporter Pack' }
+  supporter: { stars: 100, kind: 'supporter', item: 'aurora', amount: 1000, adFreeDays: 7, title: 'Supporter Pack' },
+  premium_30d: { stars: 500, kind: 'premium', days: 30, title: 'Premium: 30 days, no ads' }
 };
-const isPermanent = (prod) => prod.kind !== 'chitin';
+const isPermanent = (prod) => prod.kind !== 'chitin' && prod.kind !== 'premium';
+const DAY_MS = 86400000;
+const adFreeDays = (prod) => (prod.kind === 'premium' ? prod.days : prod.adFreeDays) || 0;
+/** End of the ad-free time (ms since epoch) from the Stars ledger: every Premium / Supporter purchase adds its days, back to back. */
+function premiumUntil(ledger) {
+  let until = 0;
+  const buys = ledger.items
+    .filter((i) => !i.refunded && STAR_PRODUCTS[i.p] && adFreeDays(STAR_PRODUCTS[i.p]) > 0)
+    .sort((a, b) => (a.at || 0) - (b.at || 0));
+  for (const it of buys) until = Math.max(until, it.at || 0) + adFreeDays(STAR_PRODUCTS[it.p]) * DAY_MS;
+  return until;
+}
 const CAMPAIGN_TOTAL_MAPS = 10;
 const CAMPAIGN_MIN_GAP_MS = 4 * 60 * 1000;
 /** Price of a product: Stars charged by Telegram + chitin taken in the game (skins only). */
@@ -155,7 +169,7 @@ const BOT_I18N = {
     topLine: (i, e) => `${i + 1}. <b>${e.name}</b> — ${e.score} pts (Wave ${e.wave})`,
     paidThanks: '⭐ <b>Thank you for supporting Silkbound!</b>\n\nYour purchase is already in the game. If it does not show up, reopen the game.',
     paySupport: (c) => `💬 <b>Payment support</b>\n\nIf something went wrong with a Stars purchase, write to ${c} with the date of the purchase and what you bought. We reply within 72 hours and refund Stars for items that were not delivered.`,
-    terms: '📄 <b>Terms of purchase</b>\n\nSilkbound sells digital items for Telegram Stars: web skins, spiders, chitin packs and the Supporter Pack. Items are delivered to your game profile immediately after payment and are tied to your Telegram account. Skins, spiders and the Supporter Pack are restored automatically on every launch. Chitin is a game currency with no cash value. Purchases are non-refundable except when an item was not delivered (see /paysupport). Telegram Terms of Service for Stars apply.'
+    terms: '📄 <b>Terms of purchase</b>\n\nSilkbound sells digital items for Telegram Stars: web skins, spiders, chitin packs, the Supporter Pack and Premium (30 days without ads; buying it again adds 30 more days, it does not renew automatically; the Supporter Pack also includes 7 days without ads). Items are delivered to your game profile immediately after payment and are tied to your Telegram account. Skins, spiders and the Supporter Pack are restored automatically on every launch. Chitin is a game currency with no cash value. Purchases are non-refundable except when an item was not delivered (see /paysupport). Telegram Terms of Service for Stars apply.'
   },
   uk: {
     playBtn: '🕷️ Грати в Silkbound',
@@ -165,7 +179,7 @@ const BOT_I18N = {
     topLine: (i, e) => `${i + 1}. <b>${e.name}</b> — ${e.score} очок (Хвиля ${e.wave})`,
     paidThanks: '⭐ <b>Дякуємо за підтримку Silkbound!</b>\n\nПокупка вже у грі. Якщо її не видно, перевідкрий гру.',
     paySupport: (c) => `💬 <b>Підтримка платежів</b>\n\nЯкщо з покупкою за Stars щось пішло не так, напиши ${c}: дату покупки і що саме купив(ла). Відповідаємо протягом 72 годин і повертаємо Stars за товари, які не були видані.`,
-    terms: '📄 <b>Умови покупок</b>\n\nSilkbound продає цифрові товари за Telegram Stars: скіни павутини, павуків, набори хітину та Набір підтримки. Товари зараховуються в ігровий профіль одразу після оплати і прив’язані до твого акаунта Telegram. Скіни, павуки і Набір підтримки відновлюються автоматично при кожному запуску. Хітин — ігрова валюта без грошової вартості. Повернення можливе лише якщо товар не було видано (див. /paysupport). Діють Умови використання Telegram для Stars.'
+    terms: '📄 <b>Умови покупок</b>\n\nSilkbound продає цифрові товари за Telegram Stars: скіни павутини, павуків, набори хітину, Набір підтримки та Преміум (30 днів без реклами; повторна покупка додає ще 30 днів, автоматичного продовження немає; Набір підтримки також дає 7 днів без реклами). Товари зараховуються в ігровий профіль одразу після оплати і прив’язані до твого акаунта Telegram. Скіни, павуки і Набір підтримки відновлюються автоматично при кожному запуску. Хітин — ігрова валюта без грошової вартості. Повернення можливе лише якщо товар не було видано (див. /paysupport). Діють Умови використання Telegram для Stars.'
   },
   es: {
     playBtn: '🕷️ Jugar a Silkbound',
@@ -587,7 +601,7 @@ async function handleApi(request, env, url) {
   }
 
   if (request.method === 'GET' && pathname === '/api/stars/catalog') {
-    const products = Object.entries(STAR_PRODUCTS).map(([id, p]) => ({ id, stars: p.stars, chitin: p.chitin || 0, kind: p.kind, item: p.item || null, amount: p.amount || 0 }));
+    const products = Object.entries(STAR_PRODUCTS).map(([id, p]) => ({ id, stars: p.stars, chitin: p.chitin || 0, kind: p.kind, item: p.item || null, amount: p.amount || 0, days: p.days || 0, adFreeDays: p.adFreeDays || 0 }));
     return json({ ok: true, products });
   }
 
@@ -696,7 +710,7 @@ async function handleApi(request, env, url) {
     }
     if (newItems.length) await env.LEADERBOARD.put(key, JSON.stringify(ledger));
     const owned = [...new Set(ledger.items.filter((i) => !i.refunded && STAR_PRODUCTS[i.p] && isPermanent(STAR_PRODUCTS[i.p])).map((i) => i.p))];
-    return json({ ok: true, owned, newChitin, spentChitin, newItems });
+    return json({ ok: true, owned, newChitin, spentChitin, newItems, premiumUntil: premiumUntil(ledger) });
   }
 
   if (request.method === 'POST' && pathname === '/api/webhook') {

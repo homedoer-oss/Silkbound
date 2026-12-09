@@ -3405,3 +3405,39 @@ button.skin-price:active,
     padding: 8px 8px;
   }
 }
+
+/* Rewarded ads (AdsGram): "watch an ad, double the chitin" */
+.ad-double-btn {
+  display: block;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 214, 102, 0.6);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(255, 214, 102, 0.22), rgba(255, 159, 67, 0.16));
+  color: #ffe7a3;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ad-double-btn.hidden,
+.ad-claim-btn.hidden {
+  display: none;
+}
+
+.ad-double-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.offline-claim-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ad-claim-btn {
+  background: linear-gradient(135deg, #ffd666, #ff9f43);
+  color: #2a1700;
+}

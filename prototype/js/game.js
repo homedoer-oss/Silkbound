@@ -955,6 +955,17 @@
   const SPIDER_CHITIN_PRICES = { jumper: 300, widow: 450, golden: 600, volt: 600, tarantula: 900, huntsman: 1200 };
   const CHITIN_PACKS = ['chitin_s', 'chitin_m', 'chitin_l'];
 
+  // AdsGram interstitial between rounds (https://partner.adsgram.ai → block of type "Interstitial").
+  // Empty block id = ads are off. Shown after every AD_EVERY_ROUNDS finished rounds (win or loss),
+  // only once the player has reached map AD_FROM_MAP, never to Premium players.
+  const ADSGRAM_BLOCK_ID = 'int-64521';
+  // Rewarded block (type "Reward", numeric id): optional ad for x2 chitin after a round and for the offline catch.
+  // Voluntary, so it is offered to everyone in Telegram, Premium included. Empty = button hidden.
+  const ADSGRAM_REWARD_BLOCK_ID = '64522';
+  const ADSGRAM_SDK_URL = 'https://sad.adsgram.ai/js/sad.min.js';
+  const AD_EVERY_ROUNDS = 6;
+  const AD_FROM_MAP = 3;
+
   // Referral bonuses (must match REF_* in worker/index.js)
   const REF_FRIEND_BONUS = 100;
   const REF_NEWCOMER_BONUS = 50;
@@ -1199,7 +1210,9 @@
         campaignStars: {},
         ownedSkins: ['silver'],
         equippedSkin: 'silver',
-        supporter: false
+        supporter: false,
+        premiumUntil: 0, // ms; Premium = no ads (set from /api/stars/sync)
+        adRounds: 0 // finished rounds since the last ad
       };
       try {
         const legacyBest = parseInt(localStorage.getItem(BEST_SCORE_KEY) || '0', 10) || 0;
@@ -1220,7 +1233,9 @@
             chitin: Number(parsed.chitin) || 0,
             nestLevel: Number(parsed.nestLevel) || 0,
             lastActiveAt: Number(parsed.lastActiveAt) || Date.now(),
-            supporter: parsed.supporter === true
+            supporter: parsed.supporter === true,
+            premiumUntil: Number(parsed.premiumUntil) || 0,
+            adRounds: Number(parsed.adRounds) || 0
           };
           return merged;
         }
@@ -1691,6 +1706,22 @@
         return { html: `${prod.stars} ⭐`, cls: 'stars-price', onClick: () => this.buyWithStars(productId, onDone) };
       };
 
+      // Premium: no ads for 30 days (buying again extends it)
+      if (stars && this.starCatalog && this.starCatalog.premium_30d) {
+        section(t('shop_section_premium'));
+        const prod = this.starCatalog.premium_30d;
+        const active = this.isPremium();
+        row({
+          swatchHtml: '<span class="skin-swatch supporter-swatch">💎</span>',
+          name: t('premium_name', { days: prod.days || 30 }),
+          desc: active
+            ? t('premium_active', { date: new Date(this.profile.premiumUntil).toLocaleDateString(global.I18n.getLang()) })
+            : t('premium_desc', { days: prod.days || 30 }),
+          cls: 'supporter-card' + (active ? ' equipped' : ''),
+          actions: [starsBtn('premium_30d')]
+        });
+      }
+
       // Supporter Pack
       if (stars && this.starCatalog && this.starCatalog.supporter) {
         section(t('shop_section_supporter'));
@@ -1698,7 +1729,8 @@
         row({
           swatchHtml: '<span class="skin-swatch supporter-swatch">🎁</span>',
           name: t('supporter_name'),
-          desc: t('supporter_desc', { chitin: this.starCatalog.supporter.amount }),
+          desc: t('supporter_desc', { chitin: this.starCatalog.supporter.amount })
+            + (this.starCatalog.supporter.adFreeDays ? ' · ' + t('supporter_adfree', { days: this.starCatalog.supporter.adFreeDays }) : ''),
           cls: 'supporter-card' + (owned ? ' equipped' : ''),
           actions: [owned ? { html: t('shop_owned'), cls: 'owned', disabled: true, onClick: () => {} } : starsBtn('supporter')]
         });
@@ -1852,6 +1884,7 @@
       if (prod.kind === 'skin') return (WEB_SKINS.find((s) => s.id === prod.item) || {}).name || 'Web skin';
       if (prod.kind === 'spider') return SPIDER_SPECIES[prod.item] ? SPIDER_SPECIES[prod.item].name : 'Spider';
       if (prod.kind === 'chitin') return t('chitin_pack_name', { amount: prod.amount });
+      if (prod.kind === 'premium') return t('premium_name', { days: prod.days || 30 });
       return t('supporter_name');
     }
 
@@ -1900,6 +1933,122 @@
         this.showHint(t('stars_failed_hint'));
       } finally {
         this.invoiceInFlight = false;
+      }
+    }
+
+    // ---- Premium & AdsGram ----
+    isPremium() {
+      return (this.profile.premiumUntil || 0) > Date.now();
+    }
+
+    /** Ads only inside Telegram, with a block id, for non-Premium players who have reached map AD_FROM_MAP. */
+    adsEligible() {
+      const tg = this.sfx.tg;
+      return !!(ADSGRAM_BLOCK_ID && tg && tg.initData && this.isHttpOrigin()
+        && !this.isPremium() && isMapCleared(this.profile, AD_FROM_MAP - 1));
+    }
+
+    /** Called when a round ends (campaign win or game over). Every AD_EVERY_ROUNDS-th round shows an interstitial. */
+    countRoundForAd() {
+      if (!this.adsEligible()) return;
+      this.profile.adRounds = (this.profile.adRounds || 0) + 1;
+      if (this.profile.adRounds < AD_EVERY_ROUNDS) return;
+      this.profile.adRounds = 0;
+      // let the result screen appear first; the ad covers it and the player returns to it
+      clearTimeout(this.interstitialTimer);
+      this.interstitialTimer = setTimeout(() => this.showInterstitialAd(), 900);
+    }
+
+    rewardedAvailable() {
+      const tg = this.sfx.tg;
+      return !!(ADSGRAM_REWARD_BLOCK_ID && tg && tg.initData && this.isHttpOrigin());
+    }
+
+    /** Plays a rewarded ad. Resolves true only if it was watched to the end. */
+    async showRewardedAd() {
+      if (this.adShowing || !this.rewardedAvailable()) return false;
+      // the player chose to watch an ad now: skip the interstitial of this break
+      clearTimeout(this.interstitialTimer);
+      this.adShowing = true;
+      let muted = false;
+      try {
+        const Adsgram = await this.loadAdsgram();
+        if (!this.adRewardController) this.adRewardController = Adsgram.init({ blockId: ADSGRAM_REWARD_BLOCK_ID });
+        this.sfx.setHidden(true);
+        muted = true;
+        const result = await this.adRewardController.show();
+        return !!(result && result.done);
+      } catch (err) {
+        // skipped before the end, no fill or network error
+        if (err && err.state === 'load') this.showHint(t('ad_unavailable_hint'));
+        return false;
+      } finally {
+        if (muted) this.sfx.setHidden(document.hidden);
+        this.adShowing = false;
+      }
+    }
+
+    /** Shows the "watch an ad: +N chitin" button on a result screen (N = the reward just earned). */
+    offerAdDouble(btnId, amount, onGranted) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      const show = amount > 0 && this.rewardedAvailable();
+      btn.classList.toggle('hidden', !show);
+      btn.disabled = false;
+      btn.onclick = null;
+      if (!show) return;
+      setChitinText(btn, t('ad_double_btn', { chitin: formatSpaceNum(amount) }));
+      btn.onclick = async () => {
+        btn.disabled = true;
+        const watched = await this.showRewardedAd();
+        if (!watched) {
+          btn.disabled = false;
+          return;
+        }
+        btn.classList.add('hidden');
+        this.profile.chitin = (this.profile.chitin || 0) + amount;
+        this.profile.adRounds = 0;
+        this.saveProfile();
+        this.updateMetaUI();
+        this.sfx.playReward();
+        this.sfx.haptic('success');
+        if (onGranted) onGranted();
+      };
+    }
+
+    loadAdsgram() {
+      if (global.Adsgram) return Promise.resolve(global.Adsgram);
+      if (!this.adsgramLoading) {
+        this.adsgramLoading = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = ADSGRAM_SDK_URL;
+          s.async = true;
+          s.onload = () => (global.Adsgram ? resolve(global.Adsgram) : reject(new Error('Adsgram missing')));
+          s.onerror = () => {
+            this.adsgramLoading = null; // retry on the next ad break
+            reject(new Error('Adsgram SDK load failed'));
+          };
+          document.head.appendChild(s);
+        });
+      }
+      return this.adsgramLoading;
+    }
+
+    async showInterstitialAd() {
+      if (this.adShowing || !this.adsEligible()) return;
+      this.adShowing = true;
+      let muted = false;
+      try {
+        const Adsgram = await this.loadAdsgram();
+        if (!this.adController) this.adController = Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+        this.sfx.setHidden(true); // pause music & sfx while the ad plays
+        muted = true;
+        await this.adController.show();
+      } catch (_) {
+        // no fill, closed early or network error: just continue the game
+      } finally {
+        if (muted) this.sfx.setHidden(document.hidden);
+        this.adShowing = false;
       }
     }
 
@@ -1991,6 +2140,14 @@
         (data.newItems || []).forEach((pid) => {
           if (this.starCatalog && this.starCatalog[pid]) grantedNames.push(this.starProductTitle(pid));
         });
+        // Premium end date: the server ledger is the source of truth
+        if (data.premiumUntil !== undefined) {
+          const until = Number(data.premiumUntil) || 0;
+          if (until !== (this.profile.premiumUntil || 0)) {
+            this.profile.premiumUntil = until;
+            changed = true;
+          }
+        }
         const newChitin = Number(data.newChitin) || 0;
         if (newChitin > 0) {
           this.profile.chitin = (this.profile.chitin || 0) + newChitin;
@@ -2238,16 +2395,30 @@
 
       if (this.offlineBannerEl && this.offlineTitleEl) {
         this.offlineTitleEl.textContent = t('home_offline_short', { chitin: formatSpaceNum(chitin) });
+        const adBtn = document.getElementById('btnClaimOfflineAd');
+        if (adBtn) {
+          adBtn.classList.toggle('hidden', !this.rewardedAvailable());
+          adBtn.disabled = false;
+        }
         this.offlineBannerEl.classList.remove('is-claiming');
         this.offlineBannerEl.classList.remove('hidden');
       }
     }
 
-    claimOfflineCatch() {
+    async claimOfflineCatchWithAd() {
+      if (this.pendingOfflineChitin <= 0) return;
+      const btn = document.getElementById('btnClaimOfflineAd');
+      if (btn) btn.disabled = true;
+      const watched = await this.showRewardedAd();
+      if (btn) btn.disabled = false;
+      if (watched) this.claimOfflineCatch(2);
+    }
+
+    claimOfflineCatch(mult = 1) {
       if (this.pendingOfflineChitin <= 0) return;
       this.sfx.haptic('success');
-      this.profile.chitin = (this.profile.chitin || 0) + this.pendingOfflineChitin;
-      const earned = this.pendingOfflineChitin;
+      const earned = this.pendingOfflineChitin * mult;
+      this.profile.chitin = (this.profile.chitin || 0) + earned;
       this.pendingOfflineChitin = 0;
       this.pendingOfflineCocoons = 0;
       this.saveProfile();
@@ -2644,6 +2815,7 @@
         starsEl.title = t('campaign_stars_rule');
       }
       this.profile.chitin = (this.profile.chitin || 0) + reward;
+      this.countRoundForAd();
       this.saveProfile();
       this.updateMetaUI();
 
@@ -2653,6 +2825,9 @@
         + (bossSp && firstClear ? ' · ' + t('boss_sp_unlocked_note', { name: SPIDER_SPECIES[bossSp.id].name }) : '');
       document.getElementById('victoryScore').textContent = String(this.score);
       setChitinText(document.getElementById('victoryReward'), `+${reward} 🪲`);
+      this.offerAdDouble('btnAdDoubleVictory', reward, () => {
+        setChitinText(document.getElementById('victoryReward'), `+${reward * 2} 🪲`);
+      });
 
       const nextLvl = CAMPAIGN_LEVELS.find((l) => l.id === lvl.id + 1);
       const btnNext = document.getElementById('btnNextLevel');
@@ -3172,6 +3347,7 @@
 
       // Offline claim & Nest upgrade
       document.getElementById('btnClaimOffline').addEventListener('click', () => this.claimOfflineCatch());
+      document.getElementById('btnClaimOfflineAd').addEventListener('click', () => this.claimOfflineCatchWithAd());
       this.nestUpgradeBtn.addEventListener('click', () => this.upgradeNest());
 
       // Campaign primary CTA card (direct launch of current round) & Maps button
@@ -3911,6 +4087,9 @@
         rewardEl.classList.toggle('hidden', runReward <= 0);
         if (runReward > 0) setChitinText(rewardEl, t('run_reward', { chitin: runReward }));
       }
+      this.offerAdDouble('btnAdDoubleRun', runReward, () => {
+        if (rewardEl) setChitinText(rewardEl, t('run_reward', { chitin: runReward * 2 }));
+      });
 
       setChitinText(document.getElementById('gameOverReason'), reason || t('gameover_reason_default'));
       document.getElementById('finalScore').textContent = String(this.score);
@@ -3925,6 +4104,8 @@
       this.updateMetaUI();
 
       this.gameOverOverlayEl.classList.remove('hidden');
+      this.countRoundForAd();
+      this.saveProfile();
     }
 
     // Upload a share payload to the backend, which prepares an inline message (Bot API

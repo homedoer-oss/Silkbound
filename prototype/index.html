@@ -153,7 +153,10 @@
                 <span class="offline-icon">🕸️</span>
                 <strong id="offlineTitle">Offline catch: +0 chitin</strong>
               </div>
-              <button id="btnClaimOffline" class="claim-btn" type="button" data-i18n="offline_claim_btn">Claim</button>
+              <div class="offline-claim-actions">
+                <button id="btnClaimOfflineAd" class="claim-btn ad-claim-btn hidden" type="button" data-i18n="offline_ad_btn">📺 ×2</button>
+                <button id="btnClaimOffline" class="claim-btn" type="button" data-i18n="offline_claim_btn">Claim</button>
+              </div>
             </div>
 
             <!-- 1.6 Secondary Game Modes -->
@@ -350,6 +353,7 @@
               <strong id="victoryReward" style="color:#c8ff62">+40 <img class="chitin-icon" src="assets/ui/item-chitin-crystal.webp" alt="" /></strong>
             </div>
           </div>
+          <button id="btnAdDoubleVictory" class="ad-double-btn hidden" type="button"></button>
           <div class="gameover-actions">
             <button id="btnNextLevel" class="primary-btn" data-i18n="btn_next_level">Next Level</button>
             <button id="btnVictoryMenu" class="secondary-btn" data-i18n="btn_victory_menu">Level Map</button>
@@ -407,6 +411,7 @@
             </div>
           </div>
           <p id="runReward" class="run-reward hidden"></p>
+          <button id="btnAdDoubleRun" class="ad-double-btn hidden" type="button"></button>
           <div class="gameover-actions">
             <button id="btnSaveCard" class="daily-btn" style="padding:10px 14px">
               <span class="daily-title" data-i18n="btn_save_card">📸 Web Share Card (PNG for Telegram)</span>
